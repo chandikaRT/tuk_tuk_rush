@@ -22,10 +22,18 @@ Everything in `game/assets/gen`, `game/data/catalog.lua` and `game/data/street_*
 
 ## How the Defold version is laid out
 
-- `sim/`: the race rules in plain Lua with no engine calls. Fixed 60 steps a second, own random numbers: same start and
+- `sim/`: the race in plain Lua with no engine calls. Fixed 60 steps a second, own random numbers: same start and
   same inputs give the same race. A multiplayer server can run it as it is.
-- `data/tracks.lua`: the bends of each route.
-- `render/`: the bending street, materials and render script.
-- `main/`: the scene, input and on-screen display.
+  - `rules.lua`: all the numbers (grip, damage, kicks, vehicles, rivals, prizes). Tune here.
+  - `sim.lua`: driving, collisions, damage, kicks, traffic, standings, payouts. `ai.lua`: how rivals drive and fight.
+  - `layout.lua`: where hazards and kerbside things go. `road.lua`: the bending road.
+- `data/tracks.lua`: each route's bends and difficulty.
+- `render/`: the street, materials, effects and render script.
+- `main/`: `game.script` runs the race and draws it, `hud.gui_script` is everything on screen, `shared.lua` links them.
 
-Add `?auto` to the web address, or press T, to let the autopilot drive.
+## Testing
+
+- `luajit tests/run.lua 1 20` checks the rules and runs races with seeds 1 to 20; `tests/causes.lua 1 20` shows where damage comes from.
+- On the web: `?auto` (autopilot), `?start=2500` (metres down the road), `?seed=5` (repeat the same race). In a race, T toggles the autopilot.
+- On Windows the same are `--config=tuk.autopilot=1`, `--config=tuk.start=2500` and `--config=tuk.seed=5`.
+- Races driven by the autopilot or started part-way don't pay into the wallet.

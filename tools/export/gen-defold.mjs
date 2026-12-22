@@ -32,7 +32,7 @@ quad('quad_screen', [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [0, 0, 1])
 
 const model = (name, material, textures) => `mesh: "/assets/gen/${name}.glb"\nname: "{{NAME}}"\nmaterials {\n  name: "paint"\n  material: "/render/materials/${material}.material"\n${textures.map(([s, t]) => `  textures {\n    sampler: "${s}"\n    texture: "/assets/gen/${t}.png"\n  }\n`).join('')}}\n`;
 const { models } = JSON.parse(fs.readFileSync(path.join(GEN, 'manifest.json'), 'utf8'));
-const cat = { building: [], prop: [], decor: [], vehicle: [] };
+const cat = { building: [], prop: [], decor: [], vehicle: [], hazard: [] };
 const objs = [...models.map(m => m.name), 'shadow'];
 for (const m of models) {
   const mat = m.type === 'tuk' ? 'tuk' : m.cutout ? 'cutout' : 'world';

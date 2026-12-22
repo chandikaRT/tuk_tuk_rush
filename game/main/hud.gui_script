@@ -1,8 +1,199 @@
-function on_message(self, id, m)
-	if id ~= hash("hud") then return end
-	gui.set_text(gui.get_node("speed"), string.format("%d km/h", m.kmh))
-	gui.set_text(gui.get_node("place"), string.format("Pettah   %d / %d m", math.max(0, m.s), m.length))
-	gui.set_text(gui.get_node("info"), string.format("%d fps%s", m.fps, m.auto and "   AUTOPILOT" or ""))
-	local r = math.abs(m.bend) > 0.007
-	gui.set_text(gui.get_node("bend"), r and (m.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
+-- The race display: everything on screen that isn't the 3D world. Reads main/shared.lua every frame.
+local hud = require "main.shared"
+local V3, V4 = vmath.vector3, vmath.vector4
+local DARK, PANEL = V4(0.12, 0.06, 0.10, 0.62), V4(1, 0.97, 0.92, 0.96)
+local INK, GREY, YELLOW, RED, GREEN, WHITE = V4(0.16, 0.08, 0.13, 1), V4(0.5, 0.43, 0.4, 1), V4(0.96, 0.77, 0.27, 1), V4(0.91, 0.26, 0.23, 1), V4(0.36, 0.84, 0.36, 1), V4(1)
+local NAMES = { "st", "nd", "rd" }
+local function ordinal(n) return n .. (NAMES[n] or "th") end
+local function clock(t) return string.format("%d:%04.1f", math.floor(t / 60), t % 60) end
+
+local X = { l = gui.ANCHOR_LEFT, r = gui.ANCHOR_RIGHT }
+local Y = { t = gui.ANCHOR_TOP, b = gui.ANCHOR_BOTTOM }
+local function box(x, y, w, h, colour, ax, ay, parent, pivot)
+	local n = gui.new_box_node(V3(x, y, 0), V3(w, h, 0))
+	gui.set_color(n, colour)
+	if pivot then gui.set_pivot(n, pivot) end
+	if ax then gui.set_xanchor(n, X[ax] or gui.ANCHOR_NONE) end
+	if ay then gui.set_yanchor(n, Y[ay] or gui.ANCHOR_NONE) end
+	if parent then gui.set_parent(n, parent) end
+	return n
+end
+local function text(x, y, str, scale, colour, pivot, ax, ay, parent, plain)
+	local n = gui.new_text_node(V3(x, y, 0), str)
+	gui.set_font(n, "hud")
+	gui.set_scale(n, V3(scale, scale, 1))
+	gui.set_color(n, colour)
+	gui.set_outline(n, plain and V4(0) or V4(0.16, 0.08, 0.12, 1))
+	gui.set_pivot(n, pivot or gui.PIVOT_CENTER)
+	if ax then gui.set_xanchor(n, X[ax] or gui.ANCHOR_NONE) end
+	if ay then gui.set_yanchor(n, Y[ay] or gui.ANCHOR_NONE) end
+	if parent then gui.set_parent(n, parent) end
+	return n
+end
+local W, E, C = gui.PIVOT_W, gui.PIVOT_E, gui.PIVOT_CENTER
+
+function init(self)
+	-- Race
+	self.race = {}
+	local function r(n) self.race[#self.race + 1] = n; return n end
+	r(box(20, 700, 190, 78, DARK, "l", "t", nil, gui.PIVOT_NW))
+	self.pos = r(text(34, 661, "", 1.35, YELLOW, W, "l", "t"))
+	self.of = r(text(150, 654, "", 0.6, WHITE, W, "l", "t"))
+	r(box(640, 700, 560, 46, DARK, nil, "t", nil, gui.PIVOT_N))
+	r(box(640, 671, 500, 4, V4(1, 1, 1, 0.35), nil, "t"))
+	r(box(890, 677, 6, 22, WHITE, nil, "t"))
+	self.route = r(text(392, 690, "", 0.36, YELLOW, W, nil, "t"))
+	self.dots = {}
+	for i = 8, 1, -1 do self.dots[i] = r(box(390, 671, i == 1 and 18 or 11, i == 1 and 18 or 11, WHITE, nil, "t")) end
+	r(box(1260, 700, 170, 46, DARK, "r", "t", nil, gui.PIVOT_NE))
+	self.time = r(text(1246, 677, "", 0.75, WHITE, E, "r", "t"))
+	r(box(20, 20, 290, 46, DARK, "l", "b", nil, gui.PIVOT_SW))
+	r(text(34, 43, "TUK", 0.5, YELLOW, W, "l", "b"))
+	r(box(92, 43, 204, 16, V4(1, 1, 1, 0.2), "l", "b", nil, W))
+	self.hp = r(box(92, 43, 204, 16, GREEN, "l", "b", nil, W))
+	r(box(1260, 20, 210, 62, DARK, "r", "b", nil, gui.PIVOT_SE))
+	self.speed = r(text(1186, 51, "", 1.2, WHITE, E, "r", "b"))
+	r(text(1246, 44, "km/h", 0.42, YELLOW, E, "r", "b"))
+	self.bend = r(text(640, 610, "", 0.9, YELLOW, C, nil, "t"))
+	self.fps = r(text(1250, 636, "", 0.38, WHITE, E, "r", "t"))
+	self.kick = {}
+	for side = -1, 1, 2 do
+		local b = r(box(640 + side * 250, 150, 130, 60, YELLOW))
+		text(0, 9, side < 0 and "< Z" or "X >", 0.75, INK, C, nil, nil, b, true)
+		text(0, -17, "KICK", 0.34, INK, C, nil, nil, b, true)
+		self.kick[side] = b
+	end
+	self.tags = {}
+	for i = 1, 7 do
+		local b = r(box(0, 0, 112, 34, DARK))
+		self.tags[i] = { b = b, name = text(4, 6, "", 0.38, WHITE, C, nil, nil, b, true), stripe = box(-51, 5, 5, 16, WHITE, nil, nil, b), hp = box(-50, -11, 100, 5, GREEN, nil, nil, b, W) }
+	end
+	self.big = text(640, 430, "", 3, YELLOW)
+	-- Menu and pause
+	self.menu = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.5))
+	self.m1 = text(0, 175, "", 2.4, YELLOW, C, nil, nil, self.menu)
+	self.m2 = text(0, 95, "", 0.7, WHITE, C, nil, nil, self.menu)
+	self.m3 = text(0, -60, "", 0.62, WHITE, C, nil, nil, self.menu)
+	self.m4 = text(0, -215, "", 0.95, YELLOW, C, nil, nil, self.menu)
+	-- Results
+	self.results = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.6))
+	self.title = text(0, 285, "", 2, YELLOW, C, nil, nil, self.results)
+	local left, right = box(-250, 0, 470, 440, PANEL, nil, nil, self.results), box(250, 0, 470, 440, PANEL, nil, nil, self.results)
+	self.rows = {}
+	for i = 1, 8 do
+		local y = 190 - (i - 1) * 54
+		self.rows[i] = { hl = box(0, y, 450, 48, V4(0.99, 0.89, 0.65, 1), nil, nil, left), pos = text(-215, y, "", 0.55, GREY, W, nil, nil, left, true), dot = box(-120, y, 18, 18, WHITE, nil, nil, left),
+			name = text(-98, y, "", 0.55, INK, W, nil, nil, left, true), time = text(215, y, "", 0.5, GREY, E, nil, nil, left, true) }
+	end
+	self.money = {}
+	for i = 1, 5 do
+		local y = 175 - (i - 1) * 58 - (i > 3 and 14 or 0)
+		self.money[i] = { l = text(-210, y, "", 0.5, GREY, W, nil, nil, right, true), v = text(210, y, "", 0.6, INK, E, nil, nil, right, true) }
+	end
+	box(0, 26, 420, 2, V4(0.85, 0.8, 0.72, 1), nil, nil, right)
+	self.note = text(0, -160, "", 0.5, INK, C, nil, nil, right, true)
+	self.again = text(0, -262, "SPACE  race again", 0.8, WHITE, C, nil, nil, self.results)
+	self.t, self.live = 0, {}
+end
+
+local function health(v) return v > 0.5 and GREEN or v > 0.25 and YELLOW or RED end
+
+local function show_results(self, p)
+	gui.set_text(self.title, p.out and "WRECKED!" or p.pos == 1 and "YOU WIN!" or ordinal(p.pos) .. " PLACE")
+	gui.set_color(self.title, p.out and RED or p.pos <= 3 and YELLOW or WHITE)
+	for i, row in ipairs(self.rows) do
+		local d = p.rows[i]
+		gui.set_enabled(row.hl, d.me)
+		gui.set_text(row.pos, d.out and "-" or ordinal(i))
+		gui.set_color(row.dot, d.paint)
+		gui.set_text(row.name, d.name)
+		gui.set_text(row.time, d.time and clock(d.time) or d.out and "WRECKED" or "racing...")
+		gui.set_color(row.time, d.out and RED or GREY)
+	end
+	local lines = { { "Prize money", "Rs " .. p.prize }, { "Knockouts x " .. p.kos, "Rs " .. p.ko }, { "Repairs", "- Rs " .. p.repair, RED },
+		{ "Earned", (p.net < 0 and "- Rs " or "Rs ") .. math.abs(p.net), p.net < 0 and RED or V4(0.1, 0.54, 0.35, 1) }, { "Wallet", "Rs " .. p.wallet, V4(0.1, 0.64, 0.6, 1) } }
+	for i, l in ipairs(lines) do
+		gui.set_text(self.money[i].l, l[1]); gui.set_text(self.money[i].v, l[2]); gui.set_color(self.money[i].v, l[3] or INK)
+	end
+	gui.set_text(self.note, p.qualified and "Top three: qualified!" or "Finish in the top 3 to qualify")
+end
+
+function update(self, dt)
+	self.t = self.t + dt
+	if not hud.pos then return end          -- nothing to show until the race script has run once
+	local racing = hud.screen == "race" or hud.screen == "pause"
+	for _, n in ipairs(self.race) do gui.set_enabled(n, racing) end
+	gui.set_enabled(self.menu, hud.screen == "menu" or hud.screen == "pause")
+	gui.set_enabled(self.results, hud.screen == "results")
+
+	if hud.screen == "menu" or hud.screen == "pause" then
+		local m = hud.screen == "menu"
+		gui.set_text(self.m1, m and "TUK TUK RUSH" or "PAUSED")
+		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
+		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot" .. (m and "\n\nWallet  Rs " .. (hud.wallet or 0) or ""))
+		gui.set_text(self.m4, math.floor(self.t * 2) % 2 == 0 and (m and "SPACE  to race" or "SPACE  to carry on") or "")
+	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
+		self.shown = hud.result
+		show_results(self, hud.result)
+	end
+
+	-- Big words in the middle
+	local big, colour = "", YELLOW
+	if racing and hud.screen ~= "pause" then
+		local n = hud.phase == "countdown" and math.ceil(hud.count - 0.4) or 0
+		if n >= 1 and n <= 3 then big = tostring(n)
+		elseif hud.go then big, colour = "GO!", GREEN
+		elseif hud.out then big, colour = "WRECKED!", RED
+		elseif hud.done then big = ordinal(hud.pos) .. "!" end
+	end
+	gui.set_text(self.big, big); gui.set_color(self.big, colour)
+
+	if racing then
+		gui.set_text(self.pos, hud.out and "OUT" or ordinal(hud.pos))
+		gui.set_text(self.of, hud.out and "" or "/ " .. hud.field)
+		gui.set_text(self.time, clock(hud.time))
+		gui.set_text(self.speed, string.format("%d", hud.speed))
+		gui.set_text(self.route, hud.route:upper())
+		local hp = 1 - hud.damage / 100
+		gui.set_size(self.hp, V3(204 * hp, 16, 0)); gui.set_color(self.hp, health(hp))
+		gui.set_text(self.fps, string.format("%d fps%s", hud.fps or 0, hud.auto and "  AUTOPILOT" or ""))
+		gui.set_text(self.bend, math.abs(hud.bend) > 0.007 and hud.phase == "race" and (hud.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
+		for i, d in ipairs(self.dots) do
+			local v = hud.dots[i]
+			gui.set_enabled(d, v ~= nil)
+			if v then
+				gui.set_position(d, V3(390 + 500 * v.at, 671, 0))
+				gui.set_color(d, V4(v.paint.x, v.paint.y, v.paint.z, v.out and 0.35 or 1))
+			end
+		end
+		gui.set_enabled(self.kick[-1], hud.kick_left); gui.set_enabled(self.kick[1], hud.kick_right)
+		local pulse = 1 + math.sin(self.t * 12) * 0.05
+		gui.set_scale(self.kick[-1], V3(pulse, pulse, 1)); gui.set_scale(self.kick[1], V3(pulse, pulse, 1))
+		for i, t in ipairs(self.tags) do
+			local v = hud.tags[i]
+			gui.set_enabled(t.b, v ~= nil)
+			if v then
+				gui.set_screen_position(t.b, v.p)
+				gui.set_text(t.name, v.name); gui.set_color(t.stripe, v.paint)
+				gui.set_size(t.hp, V3(100 * v.hp, 5, 0)); gui.set_color(t.hp, health(v.hp))
+			end
+		end
+	end
+
+	-- Comic pop-ups rise and fade where the action was
+	for i = #hud.popups, 1, -1 do
+		local p = hud.popups[i]
+		if p.at then
+			table.remove(hud.popups, i)
+			local n = text(0, 0, p.text, 0.9 * p.size, p.colour)
+			gui.set_screen_position(n, p.at)
+			local at = gui.get_position(n)
+			at.x, at.y = math.max(150, math.min(1130, at.x)), math.max(150, math.min(560, at.y))
+			gui.set_position(n, at)
+			gui.set_scale(n, V3(0.3 * p.size)); gui.animate(n, gui.PROP_SCALE, V3(0.9 * p.size), gui.EASING_OUTBACK, 0.2)
+			gui.animate(n, "position.y", at.y + 90, gui.EASING_OUTSINE, 1.1)
+			gui.animate(n, "color.w", 0, gui.EASING_INCUBIC, 1.1, 0, function(_, node) gui.delete_node(node) end)
+			gui.animate(n, "outline.w", 0, gui.EASING_INCUBIC, 1.1)
+		end
+	end
 end

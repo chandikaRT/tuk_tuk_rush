@@ -1,4 +1,5 @@
--- Draws the street around the player: bending road surface, buildings, kerbside props and overhead banners.
+-- Draws the street around the player: bending road surface, buildings, overhead banners, and the hazards and
+-- kerbside things that sim/layout.lua placed (including smashing them when the race says so).
 -- Everything is placed in road space and turned to face along the curve.
 local road = require "sim.road"
 local catalog = require "data.catalog"
@@ -62,15 +63,68 @@ local function spawn(name, pos, rot, scale)
 end
 M.spawn = spawn
 
-function M.new(track, profile)
-	local w = { track = track, profile = profile, chunks = {}, things = {}, building = { [-1] = -40, [1] = -40 }, prop = { [-1] = -30, [1] = -24 },
-		pole = { [-1] = -30, [1] = -18 }, decor = 150, seed = 4711, made = 0, last = { [-1] = "", [1] = "" } }
-	local function thing(name, s, x, y, len) w.things[#w.things + 1] = { id = spawn(name, M.place(track, s, x, y)), s = s + (len or 0) / 2 } end
-	w.thing = thing
-	thing("gantry_start", 3, 0)
-	thing("gantry_finish", track.length, 0)
-	w.things[#w.things].keep = true
+function M.new(track, profile, layout, from)
+	local w = { track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
+		building = { [-1] = from - 40, [1] = from - 40 }, next_hazard = 1, next_prop = 1, decor = 150, seed = 4711, made = 0, last = { [-1] = "", [1] = "" } }
+	w.thing = function(name, s, x, y, len)
+		local t = { id = spawn(name, M.place(track, s, x, y)), s = s + (len or 0) / 2 }
+		w.things[#w.things + 1] = t
+		return t
+	end
+	w.thing("gantry_start", 0, 0)
+	w.thing("gantry_finish", track.length, 0).keep = true
 	return w
+end
+
+-- Clears the street away (before another race)
+function M.delete(w)
+	for _, t in ipairs(w.things) do go.delete(t.id) end
+	for _, f in ipairs(w.flying) do go.delete(f.id) end
+	for _, c in pairs(w.chunks) do go.delete(c.id); resource.release(c.res) end
+end
+
+local function let_go(w, t) for i, o in ipairs(w.things) do if o == t then table.remove(w.things, i); return end end end
+
+-- Something was hit: send it flying. away is the side it goes to, v how fast it was hit.
+local function fling(w, t, s, x, away, v)
+	let_go(w, t)
+	local h = road.heading(w.track, s)
+	local out, on = away * (2 + v * 0.1), v * 0.45
+	w.flying[#w.flying + 1] = { id = t.id, t = 0, spin = -away * 5, turn = 2.5,
+		v = vmath.vector3(math.cos(h) * out + math.sin(h) * on, 4 + v * 0.08, math.sin(h) * out - math.cos(h) * on) }
+end
+function M.smash(w, i, v)
+	local t, p = w.prop[i], w.layout.props[i]
+	if t then w.prop[i] = nil; fling(w, t, p.s, p.x, p.side, v) end
+end
+function M.hit_hazard(w, i, v)
+	local t, h = w.hazard[i], w.layout.hazards[i]
+	if not t then return end
+	w.hazard[i] = nil
+	if h.kind == "barrier" then fling(w, t, h.s, h.x, h.away, v) return end
+	-- the dog wakes up and runs for the kerb
+	let_go(w, t); go.delete(t.id)
+	local pos, rot = M.place(w.track, h.s, h.x)
+	w.flying[#w.flying + 1] = { id = spawn("dog_" .. floor(h.look * 4) .. "_run", pos, rot), t = 0, dog = true, s = h.s, x = h.x, away = h.away }
+end
+
+local function animate(w, dt)
+	for i = #w.flying, 1, -1 do
+		local f = w.flying[i]
+		f.t = f.t + dt
+		if f.dog then
+			f.x = f.x + f.away * 6 * dt
+			local pos, rot = M.place(w.track, f.s, f.x, abs(math.sin(f.t * 16)) * 0.18)
+			go.set_position(pos, f.id); go.set_rotation(rot, f.id)
+		else
+			f.v.y = f.v.y - 14 * dt
+			local pos = go.get_position(f.id) + f.v * dt
+			if pos.y < 0.05 then pos.y = 0.05; f.v = vmath.vector3(f.v.x * 0.5, abs(f.v.y) * 0.25, f.v.z * 0.5); f.spin = f.spin * 0.4; f.turn = f.turn * 0.4 end
+			go.set_position(pos, f.id)
+			go.set_rotation(vmath.quat_rotation_y(f.turn * dt) * go.get_rotation(f.id) * vmath.quat_rotation_z(f.spin * dt), f.id)
+		end
+		if f.t > (f.dog and 1.6 or 2.2) then go.delete(f.id); table.remove(w.flying, i) end
+	end
 end
 
 local function rnd(w) w.seed = w.seed * 16807 % 2147483647; return w.seed / 2147483647 end
@@ -113,7 +167,8 @@ local function choose(w, side, s)
 	return best
 end
 
-function M.update(w, s)
+function M.update(w, s, dt)
+	animate(w, dt)
 	local track = w.track
 	-- Road surface
 	local first, last = floor((s - BEHIND) / CHUNK), floor((s + AHEAD) / CHUNK)
@@ -129,7 +184,7 @@ function M.update(w, s)
 			w.chunks[i] = c
 		end
 	end
-	-- Buildings and kerbside props, a few per frame so nothing stalls
+	-- Buildings, a few per frame so nothing stalls
 	local budget = w.warm and 3 or 1000
 	for side = -1, 1, 2 do
 		while w.building[side] < s + AHEAD and budget > 0 do
@@ -141,20 +196,26 @@ function M.update(w, s)
 			w.building[side] = at + len + 0.05
 			budget = budget - 1
 		end
-		while w.pole[side] < s + AHEAD do
-			w.thing(side < 0 and "pole_l0" or "pole_r0", w.pole[side], side * 5.7, 0.15); w.pole[side] = w.pole[side] + 24 + rnd(w) * 10
+	end
+	-- Hazards and kerbside things, from the race's own layout
+	local hz, ps = w.layout.hazards, w.layout.props
+	while hz[w.next_hazard] and hz[w.next_hazard].s < s + AHEAD do
+		local i = w.next_hazard
+		local h = hz[i]
+		if h.s > s - BEHIND and not h.gone then
+			w.hazard[i] = w.thing(h.kind == "dog" and "dog_" .. floor(h.look * 4) .. "_sleep" or h.kind, h.s, h.x)
 		end
-		while w.prop[side] < s + AHEAD do
-			local at, r = w.prop[side], rnd(w)
-			local kind = r < 0.36 and "stall" or r < 0.58 and "cart" or r < 0.7 and "lamp" or r < 0.78 and "postbox" or r < 0.86 and "halt" or r < 0.94 and "palm" or "shrine"
+		w.next_hazard = i + 1
+	end
+	while ps[w.next_prop] and ps[w.next_prop].s < s + AHEAD do
+		local i = w.next_prop
+		local p = ps[i]
+		if p.s > s - BEHIND and not p.gone then
 			local found = {}
-			for _, p in ipairs(catalog.prop) do if p.kind == kind and p.side == side then found[#found + 1] = p end end
-			local p = found[floor(rnd(w) * #found) + 1]
-			local clear = true
-			for _, t in ipairs(w.things) do if t.pole == side and abs(t.s - at) < 2.2 then clear = false end end
-			if clear then w.thing(p.name, at, side * p.x, 0.15) end
-			w.prop[side] = at + 7 + rnd(w) * 9
+			for _, c in ipairs(catalog.prop) do if c.kind == p.kind and c.side == p.side then found[#found + 1] = c end end
+			w.prop[i] = w.thing(found[floor(p.look * #found) + 1].name, p.s, p.x, 0.15)
 		end
+		w.next_prop = i + 1
 	end
 	while w.decor < min(s + AHEAD, track.length - 60) do
 		w.thing("banner_" .. floor(rnd(w) * 4), w.decor, 0); w.decor = w.decor + 200 + rnd(w) * 100

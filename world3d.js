@@ -1596,7 +1596,7 @@ setTimeout(addSoundCredits, 3000);
 // Opened with ?export, the page hands its builders to tools/export/exporter.js, which saves them as
 // GLB models for the Defold version (see tools/export/README.md).
 if (new URLSearchParams(location.search).has('export')) {
-  window.tukExport = { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildTuk,
+  window.tukExport = { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildHazard, buildTuk,
     roadTex, paveTex, kerbTex, paintSky, skyline };
   import('./tools/export/exporter.js');
 }

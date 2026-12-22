@@ -1,0 +1,10 @@
+mesh: "/assets/gen/dog_1_sleep.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/cutout.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/props.png"
+  }
+}

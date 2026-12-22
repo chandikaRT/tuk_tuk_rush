@@ -1,122 +1,307 @@
--- Proof build: drive a tuk down a bending Pettah with rivals and traffic.
--- The race itself is sim/sim.lua; this script feeds it input and draws the result.
-local road, sim, tracks = require "sim.road", require "sim.sim", require "data.tracks"
-local street, catalog = require "render.street", require "data.catalog"
+-- Runs the race: feeds input to sim/sim.lua and draws whatever it says is happening.
+-- Nothing here decides the outcome of a race; that keeps multiplayer possible.
+local road, sim, rules, tracks = require "sim.road", require "sim.sim", require "sim.rules", require "data.tracks"
+local street, catalog, hud = require "render.street", require "data.catalog", require "main.shared"
 
 local PAINTS = {}
 for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
 	PAINTS[i] = vmath.vector4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, 1)
 end
+local YELLOW, RED, WHITE, GREEN = vmath.vector4(0.96, 0.77, 0.27, 1), vmath.vector4(1, 0.42, 0.36, 1), vmath.vector4(1), vmath.vector4(0.45, 0.9, 0.45, 1)
 local FOV = 0.925                       -- 53 degrees, as in the web version
+local ROUTE = "pettah"
+local STREETS = { pettah = require "data.street_pettah" }   -- named in full, or Defold leaves the file out of the build
+local SAVE = sys.get_save_file("tuk_tuk_rush", "save")
+local HITS = { "WHAM!", "THWACK!", "BAM!", "OOF!" }
 
-local function place(self, o, s, x, w, d, yaw, roll, y)
-	local pos, rot = street.place(self.track, s, x, y)
-	go.set_position(pos, o.id)
-	go.set_rotation(rot * vmath.quat_rotation_y(yaw or 0) * vmath.quat_rotation_z(roll or 0), o.id)
-	pos.y = 0.03
-	go.set_position(pos, o.shadow)
-	go.set_rotation(rot * vmath.quat_rotation_y(yaw or 0), o.shadow)
-end
+local function smooth(rate, dt) return 1 - math.exp(-rate * dt) end
+local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
+
+-- ----- Things on the road -----
 local function make(name, w, d)
-	return { id = street.spawn(name), shadow = street.spawn("shadow", nil, nil, vmath.vector3(w * 1.35, 1, d * 1.15)) }
+	return { id = street.spawn(name), shadow = street.spawn("shadow", nil, nil, vmath.vector3(w * 1.35, 1, d * 1.15)), name = name }
+end
+local function unmake(o)
+	go.delete(o.id); go.delete(o.shadow)
+	if o.leg then go.delete(o.leg) end
+	if o.smoke then go.delete(o.smoke) end
+end
+-- y = height, yaw = turned from the road's direction, roll = leaning (positive = to the left),
+-- edge = lean about this point instead of the middle (so a falling tuk tips over its wheel), mid = metres from origin to middle
+local function place(self, o, s, x, y, yaw, roll, edge, mid)
+	local pos, rot = street.place(self.track, s, x, 0)
+	rot = rot * vmath.quat_rotation_y(yaw)
+	local body = rot * vmath.quat_rotation_z(roll)
+	go.set_position(pos + vmath.vector3(0, y, 0) + vmath.rotate(rot, vmath.vector3(edge, 0, 0)) - vmath.rotate(body, vmath.vector3(edge, 0, 0)), o.id)
+	go.set_rotation(body, o.id)
+	local under = pos + vmath.rotate(rot, vmath.vector3(0, 0, -mid))
+	under.y = 0.09
+	go.set_position(under, o.shadow)
+	go.set_rotation(rot, o.shadow)
+	return pos, body
 end
 
-function init(self)
-	msg.post(".", "acquire_input_focus")
-	self.track = road.new(tracks.pettah)
-	self.state = sim.new(self.track, 20261222)
-	self.world = street.new(self.track, require "data.street_pettah")
-	self.input, self.acc, self.t = {}, 0, 0
-	self.auto = sys.get_config_int("tuk.autopilot", 0) == 1
-	if html5 then self.auto = html5.run("location.search.indexOf('auto') >= 0") == "true" end
-	-- Testing: --config=tuk.start=2500 (or ?start=2500 on the web) begins that far down the road
-	local from = sys.get_config_int("tuk.start", 0)
-	if html5 then from = tonumber(html5.run("(location.search.match(/start=(\\d+)/)||[0,0])[1]")) or 0 end
-	for _, r in ipairs(self.state.tuks) do r.s = r.s + from end
-	self.world.building[-1], self.world.building[1] = from - 40, from - 40
+local function effect(self, name, r, height, ahead)
+	if math.abs(r.s - self.me.s) > 120 then return end
+	local x, z = road.to_world(self.track, r.s + (ahead or 1.2), r.x)
+	local id = factory.create("/game#fx_" .. name, vmath.vector3(x, height, z), vmath.quat_rotation_y(-(self.cam_h or 0)))
+	particlefx.play(msg.url(nil, id, "fx"))
+	if name ~= "smoke" then timer.delay(1.8, false, function() if go.exists(id) then go.delete(id) end end) end
+	return id
+end
+local function popup(self, text, r, colour, size)
+	if math.abs(r.s - self.me.s) > 60 then return end
+	table.insert(hud.popups, { text = text, r = r, colour = colour, size = size or 1 })
+end
+
+-- ----- Starting and ending a race -----
+local function new_race(self)
+	if self.world then
+		street.delete(self.world)
+		for _, o in ipairs(self.tuks) do unmake(o) end
+		for _, c in pairs(self.cars) do unmake(c) end
+	end
+	local rt = tracks[ROUTE]
+	self.races = (self.races or 0) + 1
+	local seed = self.fixed_seed or (os.time() % 1000000) * 7 + self.races * 131
+	self.state = sim.new(self.track, { seed = seed, skill = rt.skill, traffic = rt.traffic, oncoming = rt.oncoming, humans = { { name = "YOU" } } })
+	for _, r in ipairs(self.state.tuks) do r.s = r.s + self.from end
+	self.me = self.state.tuks[1]
+	self.world = street.new(self.track, STREETS[ROUTE], self.state.layout, self.from)
 	self.tuks, self.cars, self.lean = {}, {}, {}
 	for i in ipairs(self.state.tuks) do
 		local o = make(i == 1 and "tuk_player" or "tuk", 1.5, 2.6)
 		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
 		self.tuks[i] = o
 	end
-	self.roll = 0
-	self.fps, self.frames, self.since, self.worst = 0, 0, 0, 0
+	self.acc, self.cam_h, self.roll, self.shake, self.paid = 0, nil, 0, 0, nil
+	hud.popups, hud.tags, hud.result = {}, {}, nil
+	self.used_auto = self.auto
 end
 
-local function smooth(rate, dt) return 1 - math.exp(-rate * dt) end
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	math.randomseed(os.time())
+	self.input, self.t, self.from, self.wallet = {}, 0, sys.get_config_int("tuk.start", 0), 0
+	-- Testing: --config=tuk.autopilot=1, tuk.start=2500 (metres), tuk.seed=5; on the web ?auto, ?start=2500, ?seed=5
+	self.auto = sys.get_config_int("tuk.autopilot", 0) == 1
+	self.fixed_seed = tonumber(sys.get_config_string("tuk.seed", ""))
+	if html5 then
+		self.auto = html5.run("location.search.indexOf('auto') >= 0") == "true"
+		self.from = tonumber(html5.run("(location.search.match(/start=(\\d+)/)||[0,0])[1]")) or 0
+		self.fixed_seed = tonumber(html5.run("(location.search.match(/seed=(\\d+)/)||[0,''])[1]"))
+	end
+	self.wallet = tonumber(sys.load(SAVE).wallet) or 0
+	self.track = road.new(tracks[ROUTE])
+	new_race(self)
+	hud.screen = self.auto and "race" or "menu"
+	self.frames, self.since, self.worst = 0, 0, 0
+end
+
+-- ----- What just happened -----
+local function react(self, e)
+	local st, me = self.state, self.me
+	local r = e.id and st.tuks[e.id]
+	local mine = r == me
+	if e.kind == "hit" then
+		effect(self, "sparks", r, 1.0)
+		popup(self, HITS[math.random(#HITS)], r, e.by == me.id and YELLOW or RED)
+		if mine or e.by == me.id then self.shake = math.max(self.shake, 0.15) end
+	elseif e.kind == "scrape" then
+		if mine then effect(self, "sparks", r, 0.6); self.shake = math.max(self.shake, 0.08) end
+	elseif e.kind == "crash" then
+		effect(self, "crash", r, 0.6)
+		if mine then self.shake = 0.45; popup(self, "CRASH!", r, RED, 1.4) end
+	elseif e.kind == "wreck" then
+		effect(self, "crash", r, 0.8)
+		if mine then self.shake = 0.6 else popup(self, r.name:upper() .. " IS OUT!", r, WHITE, 1.1) end
+		if e.by == me.id then popup(self, "KNOCKOUT  +Rs " .. rules.KO_BONUS, me, YELLOW, 1.1) end
+	elseif e.kind == "thud" then
+		effect(self, "dust", r, 0.2)
+		if mine then self.shake = math.max(self.shake, 0.14) end
+	elseif e.kind == "smash" then
+		street.smash(self.world, e.prop, r.v)
+		effect(self, st.layout.props[e.prop].kind == "postbox" and "dust" or "fruit", r, 1.0, 2.4)
+		if mine then self.shake = math.max(self.shake, 0.25); popup(self, "SMASH!", r, WHITE) end
+	elseif e.kind == "dog" or e.kind == "barrier" then
+		street.hit_hazard(self.world, e.hazard, r.v)
+	elseif e.kind == "go" then
+		hud.go = 0.9
+	elseif e.kind == "results" then
+		local pay = sim.payout(st, me)
+		if not self.paid then
+			self.paid = true
+			-- Races the autopilot drove, or test starts part-way, don't count
+			if not self.used_auto and self.from == 0 then
+				self.wallet = math.max(0, self.wallet + pay.net)
+				sys.save(SAVE, { wallet = self.wallet })
+			end
+		end
+		pay.wallet, pay.time, pay.rows = self.wallet, me.finish_t, {}
+		for i, o in ipairs(sim.standings(st)) do
+			pay.rows[i] = { name = o.name, me = o == me, paint = PAINTS[o.id], time = o.finish_t, out = o.wrecked }
+		end
+		hud.result, hud.screen = pay, "results"
+	end
+end
+
+-- ----- Drawing -----
+local function draw_tuk(self, n, r, o, ahead, dt)
+	local lean = clamp(r.turning * r.v / rules.T.grip, -1, 1)
+	if r.wrecked or r.crash_t > 0 then lean = 0 end
+	self.lean[n] = (self.lean[n] or 0) + (lean - (self.lean[n] or 0)) * smooth(8, dt)
+	local roll, edge, y = self.lean[n] * 0.11 + math.sin(self.t * 30) * r.wobble * 0.2, 0, r.hop
+	if r.wrecked or r.crash_t > 0 then
+		-- Tip over the outside wheel, lie there, and get set back up
+		local k = r.wrecked and 0.5 or 1 - r.crash_t / rules.T.crash_time
+		local f = k < 0.75 and math.min(1, (o.down or 0) + dt * 5) or (1 - k) / 0.25
+		o.down = f
+		roll, edge = -r.fall * f * (r.wrecked and 1.5 or 1.4), r.fall * 0.62
+	else
+		o.down = 0
+		if r.v > 0.5 then y = y + math.sin(self.t * 45 + r.id) * 0.012 end
+	end
+	local s = r.s + r.v * math.cos(r.psi) * ahead
+	local x = r.x + (r.v * math.sin(r.psi) + r.shove) * ahead
+	local pos, body = place(self, o, s, x, y, -r.psi - self.lean[n] * 0.07, roll, edge, 1.2)
+	-- Blink while protected after a crash
+	local hide = r.safe_t > 0 and not r.finished and math.floor(self.t * 12) % 2 == 1
+	if hide ~= (o.hidden or false) then o.hidden = hide; msg.post(msg.url(nil, o.id, "model"), hide and "disable" or "enable") end
+	-- The driver's leg swings out of the open side
+	if r.kick_t > 0 then
+		if o.leg and o.leg_side ~= r.kick_side then go.delete(o.leg); o.leg = nil end
+		if not o.leg then o.leg, o.leg_side = street.spawn(r.kick_side < 0 and "leg_l" or "leg_r"), r.kick_side end
+		go.set_position(pos + vmath.rotate(body, vmath.vector3(r.kick_side * 0.6, 0.8 + y, -1.45)), o.leg)
+		go.set_rotation(body, o.leg)
+		go.set_scale(vmath.vector3(math.max(0.05, math.sin(math.pi * math.min(1, r.kick_t / rules.T.kick_time))), 1, 1), o.leg)
+	elseif o.leg then go.delete(o.leg); o.leg = nil end
+	if r.damage > 70 then
+		if not o.smoke then o.smoke = effect(self, "smoke", r, 1.2) end
+		if o.smoke then go.set_position(pos + vmath.vector3(0, 1.1, 0), o.smoke) end
+	end
+end
 
 -- The camera chases the tuk, not the road: it swings round after the tuk turns, so in a corner you see the tuk
 -- lead, and if you don't steer you see the bend go past.
 local BACK, UP = 7, 4.2
-local function draw_camera(self, me, dt)
-	local facing = road.heading(self.track, me.s) + me.psi
+local function draw_camera(self, me, ahead, dt)
+	local s = me.s + me.v * math.cos(me.psi) * ahead
+	local bend = road.heading(self.track, s)
+	local facing = bend + ((me.crash_t > 0 or me.wrecked) and 0 or me.psi)
 	self.cam_h = self.cam_h or facing
 	self.cam_h = self.cam_h + (facing - self.cam_h) * smooth(3.2, dt)
 	self.roll = self.roll + (-self.lean[1] * 0.035 - self.roll) * smooth(5, dt)
-	-- Stand behind it, but never inside the shopfronts
-	local off = self.cam_h - road.heading(self.track, me.s)
-	local cx = math.max(-5.6, math.min(5.6, me.x - BACK * math.sin(off)))
-	local ex, ez = road.to_world(self.track, me.s - BACK * math.cos(off), cx)
-	local heading, pitch = self.cam_h, math.atan2(1.0 - UP, 29)
-	go.set_position(vmath.vector3(ex, 4.2, ez), "/camera")
-	go.set_rotation(vmath.quat_rotation_y(-heading) * vmath.quat_rotation_x(pitch) * vmath.quat_rotation_z(self.roll), "/camera")
+	self.shake = math.max(0, self.shake - dt)
+	-- Stand behind it, but never among the shop signs
+	local off = self.cam_h - bend
+	local cx = clamp(me.x + (me.v * math.sin(me.psi) + me.shove) * ahead - BACK * math.sin(off), -4.4, 4.4)
+	local ex, ez = road.to_world(self.track, s - BACK * math.cos(off), cx)
+	local function jolt() return (math.random() - 0.5) * 0.6 * self.shake end
+	local pitch = math.atan2(1.0 - UP, 29)
+	local pos = vmath.vector3(ex + jolt(), UP + me.hop * 0.3 + jolt(), ez + jolt())
+	local rot = vmath.quat_rotation_y(-self.cam_h) * vmath.quat_rotation_x(pitch) * vmath.quat_rotation_z(self.roll)
+	go.set_position(pos, "/camera")
+	go.set_rotation(rot, "/camera")
 	local w, h = window.get_size()
 	local tan_h = math.tan(FOV / 2)
-	go.set("/sky#model", "view", vmath.vector4(heading, -math.tan(pitch) / tan_h, tan_h * w / math.max(h, 1), tan_h))
+	go.set("/sky#model", "view", vmath.vector4(self.cam_h, -math.tan(pitch) / tan_h, tan_h * w / math.max(h, 1), tan_h))
+	-- Turns a world position into a place on screen, in pixels (nil if behind the camera), plus its distance
+	local back = vmath.conj(rot)
+	self.to_screen = function(p)
+		local v = vmath.rotate(back, p - pos)
+		if v.z > -0.5 then return nil end
+		return vmath.vector3((v.x / (-v.z * tan_h * w / h) * 0.5 + 0.5) * w, (v.y / (-v.z * tan_h) * 0.5 + 0.5) * h, 0), -v.z
+	end
+end
+
+local function above(self, r, height)
+	local x, z = road.to_world(self.track, r.s + 1.2, r.x)
+	return self.to_screen(vmath.vector3(x, height, z))
 end
 
 function update(self, dt)
 	dt = math.min(dt, 0.1)
-	self.t, self.acc = self.t + dt, self.acc + dt
-	local st, i = self.state, self.input
-	while self.acc >= sim.STEP do
-		local ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0) }
-		sim.step(st, { self.auto and sim.autopilot(st, st.tuks[1]) or ctl })
-		self.acc = self.acc - sim.STEP
+	local st, me, i = self.state, self.me, self.input
+	if hud.screen ~= "pause" then self.t = self.t + dt end
+	if hud.screen == "race" or hud.screen == "results" then
+		self.acc = self.acc + dt
+		while self.acc >= sim.STEP do
+			local ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0), kick = i.kick }
+			sim.step(st, { self.auto and sim.autopilot(st, me) or ctl })
+			i.kick = nil
+			for _, e in ipairs(st.events) do
+				react(self, e)
+				if html5 and self.auto then html5.run(string.format("(window.tukEvents = window.tukEvents || []).push(['%s',%d,%d])", e.kind, e.id or 0, e.by or 0)) end
+			end
+			self.acc = self.acc - sim.STEP
+		end
 	end
-	local me = st.tuks[1]
-	if me.s > self.track.length + 30 then self.done = true end
-	street.update(self.world, me.s)
+	local ahead = (hud.screen ~= "pause" and st.phase ~= "countdown") and self.acc or 0
+	street.update(self.world, me.s, dt)
 
-	for n, r in ipairs(st.tuks) do
-		-- Turn the model to its own heading, a touch further into the corner, and roll it to the outside
-		local lean = math.max(-1, math.min(1, r.turning * r.v / sim.T.grip))
-		self.lean[n] = (self.lean[n] or 0) + (lean - (self.lean[n] or 0)) * (1 - math.exp(-8 * dt))
-		place(self, self.tuks[n], r.s, r.x, 1.5, 2.4, -r.psi - self.lean[n] * 0.07, self.lean[n] * 0.11, r.v > 0.5 and math.sin(self.t * 45 + r.s) * 0.012 or 0)
-	end
+	for n, r in ipairs(st.tuks) do draw_tuk(self, n, r, self.tuks[n], ahead, dt) end
 	local seen = {}
 	for _, v in ipairs(st.traffic) do
 		local c = self.cars[v.id]
 		if not c then
-			local size, looks = sim.VEHICLES[v.kind], {}
+			local size, looks = rules.VEHICLES[v.kind], {}
 			for _, e in ipairs(catalog.vehicle) do if e.kind == v.kind then looks[#looks + 1] = e.name end end
 			c = make(looks[math.floor(v.look * #looks) + 1] or "tuk", size.w, size.d)
 			if #looks == 0 then go.set(msg.url(nil, c.id, "model"), "paint", PAINTS[2 + math.floor(v.look * 6)]) end
 			self.cars[v.id] = c
 		end
 		seen[v.id] = true
-		place(self, c, v.s, v.x, 2, 4, v.dir < 0 and math.pi or 0)
+		-- the tuk model's origin is its rear, the others' their middle
+		local shift = c.name == "tuk" and -1.2 * v.dir or 0
+		place(self, c, v.s + v.v * ahead + shift, v.x, 0, (v.dir < 0 and math.pi or 0) - math.atan2(v.lean or 0, math.max(math.abs(v.v), 4)) * v.dir, 0, 0, c.name == "tuk" and 1.2 or 0)
 	end
-	for id, c in pairs(self.cars) do if not seen[id] then go.delete(c.id); go.delete(c.shadow); self.cars[id] = nil end end
+	for id, c in pairs(self.cars) do if not seen[id] then unmake(c); self.cars[id] = nil end end
+	draw_camera(self, me, ahead, dt)
 
-	draw_camera(self, me, dt)
+	-- For the display
+	hud.speed, hud.time, hud.damage, hud.auto, hud.count, hud.phase = me.v * 3.6, st.t, math.min(100, me.damage), self.auto, st.count, st.phase
+	hud.bend, hud.length, hud.wallet, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, tracks[ROUTE].name
+	hud.pos, hud.field, hud.out, hud.done = sim.position(st, me), #st.tuks, me.wrecked, me.finished
+	hud.dots = {}
+	for n, r in ipairs(st.tuks) do hud.dots[n] = { at = clamp(r.s / st.finish, 0, 1), paint = PAINTS[n], out = r.wrecked } end
+	local can = hud.screen == "race" and st.phase == "race" and me.crash_t <= 0 and not me.wrecked and not me.finished
+	hud.kick_left, hud.kick_right = can and sim.kick_target(st, me, -1) ~= nil, can and sim.kick_target(st, me, 1) ~= nil
+	hud.tags = {}
+	for n = 2, #st.tuks do
+		local r = st.tuks[n]
+		local gap = r.s - me.s
+		if gap > 1.5 and gap < 45 and not r.wrecked then
+			local p, d = above(self, r, 2.25)
+			if p then hud.tags[#hud.tags + 1] = { p = p, name = r.name, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
+		end
+	end
+	for _, p in ipairs(hud.popups) do if not p.at then p.at = above(self, p.r, 2.7) or vmath.vector3(0) end end
+	if hud.go then hud.go = hud.go - dt; if hud.go <= 0 then hud.go = nil end end
 
+	-- Once a second: numbers for testing
 	self.frames, self.since, self.worst = self.frames + 1, self.since + dt, math.max(self.worst, dt)
 	if self.since >= 1 then
-		self.fps = self.frames / self.since
-		local line = string.format("{\"fps\":%.0f,\"worst_ms\":%.0f,\"s\":%.0f,\"x\":%.1f,\"kmh\":%.0f,\"psi\":%.2f,\"traffic\":%d,\"things\":%d,\"lua_kb\":%.0f}", self.fps, self.worst * 1000, me.s, me.x, me.v * 3.6, me.psi, #st.traffic, #self.world.things, collectgarbage("count"))
+		hud.fps = self.frames / self.since
+		local line = string.format("{\"fps\":%.0f,\"worst_ms\":%.0f,\"t\":%.0f,\"s\":%.0f,\"x\":%.1f,\"kmh\":%.0f,\"damage\":%.0f,\"pos\":%d,\"kos\":%d,\"out\":%s,\"phase\":\"%s\",\"traffic\":%d,\"things\":%d,\"lua_kb\":%.0f}",
+			hud.fps, self.worst * 1000, st.t, me.s, me.x, me.v * 3.6, me.damage, hud.pos, me.kos, tostring(me.wrecked or false), st.phase, #st.traffic, #self.world.things, collectgarbage("count"))
 		if html5 then html5.run("(window.tukLog = window.tukLog || []).push(" .. line .. ")") else print("STAT " .. line) end
 		self.frames, self.since, self.worst = 0, 0, 0
 	end
-	msg.post("/hud#gui", "hud", { kmh = me.v * 3.6, s = me.s, fps = self.fps, auto = self.auto, bend = road.curvature(self.track, me.s + 45), length = self.track.length })
 end
 
+local HOLD = { [hash("gas")] = "gas", [hash("brake")] = "brake", [hash("left")] = "left", [hash("right")] = "right" }
 function on_input(self, id, action)
-	if id == hash("gas") or id == hash("brake") or id == hash("left") or id == hash("right") then
-		local key = id == hash("gas") and "gas" or id == hash("brake") and "brake" or id == hash("left") and "left" or "right"
-		if action.pressed then self.input[key] = true elseif action.released then self.input[key] = false end
-	elseif id == hash("auto") and action.pressed then
-		self.auto = not self.auto
+	if HOLD[id] then
+		if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end
+	elseif not action.pressed then return
+	elseif id == hash("kick_left") then self.input.kick = -1
+	elseif id == hash("kick_right") then self.input.kick = 1
+	elseif id == hash("auto") then self.auto = not self.auto; self.used_auto = true
+	elseif id == hash("ok") then
+		if hud.screen == "menu" or hud.screen == "pause" then hud.screen = "race"
+		elseif hud.screen == "results" then new_race(self); hud.screen = "race" end
+	elseif id == hash("pause") then
+		if hud.screen == "race" then hud.screen = "pause" elseif hud.screen == "pause" then hud.screen = "race" end
+	elseif id == hash("restart") and hud.screen ~= "menu" then new_race(self); hud.screen = "race"
 	end
 end

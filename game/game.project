@@ -32,6 +32,10 @@ max_count = 1024
 [mesh]
 max_count = 32
 
+[particle_fx]
+max_count = 64
+max_particle_count = 1024
+
 [factory]
 max_count = 192
 

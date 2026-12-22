@@ -319,6 +319,71 @@ embedded_components {
   data: "prototype: \"/assets/gen/banner_3.go\"\n"
 }
 embedded_components {
+  id: "pothole"
+  type: "factory"
+  data: "prototype: \"/assets/gen/pothole.go\"\n"
+}
+embedded_components {
+  id: "bump"
+  type: "factory"
+  data: "prototype: \"/assets/gen/bump.go\"\n"
+}
+embedded_components {
+  id: "barrier"
+  type: "factory"
+  data: "prototype: \"/assets/gen/barrier.go\"\n"
+}
+embedded_components {
+  id: "dog_0_sleep"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_0_sleep.go\"\n"
+}
+embedded_components {
+  id: "dog_0_run"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_0_run.go\"\n"
+}
+embedded_components {
+  id: "dog_1_sleep"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_1_sleep.go\"\n"
+}
+embedded_components {
+  id: "dog_1_run"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_1_run.go\"\n"
+}
+embedded_components {
+  id: "dog_2_sleep"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_2_sleep.go\"\n"
+}
+embedded_components {
+  id: "dog_2_run"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_2_run.go\"\n"
+}
+embedded_components {
+  id: "dog_3_sleep"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_3_sleep.go\"\n"
+}
+embedded_components {
+  id: "dog_3_run"
+  type: "factory"
+  data: "prototype: \"/assets/gen/dog_3_run.go\"\n"
+}
+embedded_components {
+  id: "leg_l"
+  type: "factory"
+  data: "prototype: \"/assets/gen/leg_l.go\"\n"
+}
+embedded_components {
+  id: "leg_r"
+  type: "factory"
+  data: "prototype: \"/assets/gen/leg_r.go\"\n"
+}
+embedded_components {
   id: "bus_0"
   type: "factory"
   data: "prototype: \"/assets/gen/bus_0.go\"\n"

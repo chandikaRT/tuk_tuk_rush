@@ -8,6 +8,11 @@ embedded_instances {
   id: "game"
   data: "components {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\n"
   "embedded_components {\n  id: \"chunk\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/chunk.go\\\"\\n\"\n}\n"
+  "embedded_components {\n  id: \"fx_sparks\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/sparks.go\\\"\\n\"\n}\n"
+  "embedded_components {\n  id: \"fx_dust\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/dust.go\\\"\\n\"\n}\n"
+  "embedded_components {\n  id: \"fx_crash\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/crash.go\\\"\\n\"\n}\n"
+  "embedded_components {\n  id: \"fx_smoke\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/smoke.go\\\"\\n\"\n}\n"
+  "embedded_components {\n  id: \"fx_fruit\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/fruit.go\\\"\\n\"\n}\n"
 }
 embedded_instances {
   id: "sky"

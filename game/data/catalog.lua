@@ -85,4 +85,17 @@ return {
 		{ name = "car_4", kind = "car" },
 		{ name = "car_5", kind = "car" }
 	},
+	hazard = {
+		{ name = "pothole", kind = "pothole" },
+		{ name = "bump", kind = "bump" },
+		{ name = "barrier", kind = "barrier" },
+		{ name = "dog_0_sleep", kind = "dog" },
+		{ name = "dog_0_run", kind = "dog" },
+		{ name = "dog_1_sleep", kind = "dog" },
+		{ name = "dog_1_run", kind = "dog" },
+		{ name = "dog_2_sleep", kind = "dog" },
+		{ name = "dog_2_run", kind = "dog" },
+		{ name = "dog_3_sleep", kind = "dog" },
+		{ name = "dog_3_run", kind = "dog" }
+	},
 }

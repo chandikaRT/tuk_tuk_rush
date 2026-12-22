@@ -1,6 +1,6 @@
 // Turns the web game's code-built models into GLB files plus shared texture atlases for Defold.
 // Every model becomes one mesh with one material; all its paint (flat colours included) is packed into an atlas.
-const { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildTuk, roadTex, paveTex, kerbTex, paintSky, skyline } = window.tukExport;
+const { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildHazard, buildTuk, roadTex, paveTex, kerbTex, paintSky, skyline } = window.tukExport;
 
 // The builders use Math.random; seed it so every export gives the same street.
 let seed = 20261222;
@@ -152,6 +152,26 @@ async function run() {
   add('gantry_start', props, buildDecor({ type: 'start', z: 0 }), { type: 'decor', kind: 'start' });
   add('gantry_finish', props, buildDecor({ type: 'finish', z: 0 }), { type: 'decor', kind: 'finish' });
   BANNERS.forEach((_, i) => add(`banner_${i}`, props, buildDecor({ type: 'banner', v: (i + 0.5) / BANNERS.length }), { type: 'decor', kind: 'banner' }));
+
+  // Road hazards. Origin: centre, on the road, facing the way we come from.
+  for (const type of ['pothole', 'bump', 'barrier']) {
+    const h = buildHazard({ type, x: 0, z: 0, v: 0.4 });
+    if (type === 'pothole') h.children.forEach((c, i) => { c.position.y = 0.025 + i * 0.012; });   // lift the layers apart so they don't flicker
+    add(type, props, h, { type: 'hazard', kind: type });
+  }
+  for (let i = 0; i < 4; i++) for (const pose of [0, 1]) {
+    // Dogs are painted cut-outs; stand the sleeping (0) and running (1) pictures up as flat models
+    const h = buildHazard({ type: 'dog', x: 0, z: 0, v: (i + 0.5) / 4 }), s = h.children[pose], g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshLambertMaterial({ map: s.material.map, alphaTest: 0.5, side: THREE.DoubleSide }));
+    m.position.y = 0.6; g.add(m);
+    add(`dog_${i}_${pose ? 'run' : 'sleep'}`, props, g, { type: 'hazard', kind: 'dog' });
+  }
+  // The driver's kicking legs. Origin: the hip; stretched sideways as the kick goes out.
+  const kicker = buildTuk(PLAYER_PAINT, '', null, { legs: '#e8e2d0' });
+  for (const side of [-1, 1]) {
+    const leg = kicker.userData.legs[side]; leg.visible = true; leg.removeFromParent(); leg.position.set(0, 0, 0);
+    add(side < 0 ? 'leg_l' : 'leg_r', props, leg, { type: 'part', kind: 'leg', side });
+  }
 
   // Vehicles. Origin: centre, on the ground, nose towards -z.
   const veh = atlas('vehicles', 1024, 400);
