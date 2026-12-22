@@ -1,4 +1,4 @@
-// Makes the menu's shapes and icons (ui_*.png), the tuk's visible upgrades (mod_*.glb) and the drivers (driver_*.glb) for the Defold version.
+// Makes the menu's shapes and icons (ui_*.png), the tuk's visible upgrades (mod_*.glb) and the drivers (driver_*.glb) and the rear stickers (sticker_*.glb) for the Defold version.
 // Open http://127.0.0.1:5174/?export=garage with the export server running, then run gen-defold.mjs.
 import packer from './pack.js';
 const { THREE, models, buildTuk } = window.tukExport;
@@ -72,6 +72,15 @@ function driver({ skin, hair, cap, long, moustache }) {
   return g;
 }
 
+// ----- Stickers for the back of the canopy. Order as in game/data/looks.lua. -----
+const STICKERS = ['අම්මා', 'තාත්තා', 'බුදු සරණයි', 'දෙවි පිහිටයි', 'යමු යමු!', 'මචං පොඩ්ඩක් ඉන්න', 'அம்மா', 'NO TENSION', 'KING OF PETTAH', 'HORN OK PLEASE', 'SLOW? NEVER'];
+function stickerArt(words) {
+  const c = canvas(512, 148), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  let size = 104; do { g.font = `bold ${size}px "Nirmala UI", "Iskoola Pota", system-ui, sans-serif`; size -= 2; } while (g.measureText(words).width > 470);
+  g.lineWidth = 15; g.strokeStyle = '#1b1b1b'; g.strokeText(words, 256, 78); g.fillStyle = '#ffe9b8'; g.fillText(words, 256, 78);
+  return c;
+}
+
 const report = window.garageReport = { done: false, models: [] };
 async function run() {
   for (const [name, [w, h, draw]] of Object.entries(SHAPES)) { const c = canvas(w, h), g = c.getContext('2d'); g.fillStyle = g.strokeStyle = '#fff'; draw(g); await save(`ui_${name}.png`, await png(c)); }
@@ -88,6 +97,14 @@ async function run() {
   const people = new Atlas('drivers', 128), crew = LOOKS.map((l, i) => ({ name: `driver_${i + 1}`, ...collect(driver(l), people) }));
   await save('drivers.png', await png(people.pack()));
   for (const j of crew) { const g = glb(j.corners, people); await save(j.name + '.glb', g.bytes); report.models.push({ name: j.name, atlas: 'drivers', cutout: false, type: 'tuk', tris: g.tris, lo: g.lo, hi: g.hi }); }
+  const art = new Atlas('stickers', 1024), labels = [], where = models.tukConfig.sticker || {};
+  for (const [i, words] of STICKERS.entries()) {
+    const c = stickerArt(words); await save(`ui_sticker${i + 1}.png`, await png(c));
+    const map = new THREE.CanvasTexture(c), g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.208), new THREE.MeshLambertMaterial({ map, alphaTest: 0.5 }));
+    m.position.set(0, where.y ?? 1.3, -(where.z ?? -0.04) + 0.004); g.add(m); labels.push({ name: `sticker_${i + 1}`, ...collect(g, art) });
+  }
+  await save('stickers.png', await png(art.pack()));
+  for (const j of labels) { const g = glb(j.corners, art); await save(j.name + '.glb', g.bytes); report.models.push({ name: j.name, atlas: 'stickers', cutout: true, type: 'part', kind: 'sticker', tris: g.tris, lo: g.lo, hi: g.hi }); }
   await save('garage.json', JSON.stringify(report, null, 1));
   report.done = true;
 }

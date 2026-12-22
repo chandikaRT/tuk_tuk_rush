@@ -5,8 +5,9 @@ local street, catalog, hud, audio = require "render.street", require "data.catal
 local online, lobby, link = require "net.online", require "main.lobby", require "net.link"
 local garage = require "sim.garage"
 
+local looks = require "data.looks"
 local PAINTS = {}
-for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
+for i, c in ipairs(looks.paints) do
 	PAINTS[i] = vmath.vector4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, 1)
 end
 -- Shirts, chosen to stand out from each racer's tuk
@@ -39,6 +40,7 @@ local function unmake(o)
 	go.delete(o.id); go.delete(o.shadow)
 	if o.leg then go.delete(o.leg) end
 	if o.driver then go.delete(o.driver) end
+	if o.sticker then go.delete(o.sticker) end
 	for _, m in ipairs(o.mods or {}) do go.delete(m) end
 	if o.smoke then go.delete(o.smoke) end
 end
@@ -68,6 +70,25 @@ end
 local function popup(self, text, r, colour, size)
 	if math.abs(r.s - self.me.s) > 60 then return end
 	table.insert(hud.popups, { text = text, r = r, colour = colour, size = size or 1 })
+end
+
+-- ----- Colours and stickers -----
+local function sticker(o, n)
+	if o.sticker then go.delete(o.sticker); o.sticker = nil end
+	if n > 0 then o.sticker = street.spawn("sticker_" .. n); go.set_parent(o.sticker, o.id) end
+end
+-- Who has what: players as they chose; rivals get the colours nobody took, and stickers by the luck of the draw
+local function dress(self, chosen, seed)
+	local taken, free, n = {}, {}, #self.state.tuks
+	for i = 1, n do if chosen[i] then taken[chosen[i][1]] = true end end
+	for i = 1, #PAINTS do if not taken[i] then free[#free + 1] = i end end
+	self.paints = {}
+	for i = 1, n do
+		local look = chosen[i] or { table.remove(free, 1), (seed + i * 5) % (looks.stickers + 1) }
+		self.paints[i] = PAINTS[look[1]]
+		go.set(msg.url(nil, self.tuks[i].id, "model"), "paint", self.paints[i])
+		sticker(self.tuks[i], look[2])
+	end
 end
 
 -- ----- The garage's work on your tuk -----
@@ -116,14 +137,18 @@ local function new_race(self, m)
 	go.set("/sky#model", "line", vmath.vector4(id == "marine" and 0 or 1, 0, 0, 0))     -- no city on the horizon by the sea
 	self.tuks, self.cars, self.lean = {}, {}, {}
 	for i in ipairs(self.state.tuks) do
-		local o = make(i == slot and "tuk_player" or "tuk", 1.5, 2.6)
-		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
+		local o = make("tuk", 1.5, 2.6)
 		o.driver = street.spawn("driver_" .. (i - 1) % 4 + 1)
 		go.set(msg.url(nil, o.driver, "model"), "paint", SHIRTS[i])
 		go.set_parent(o.driver, o.id)
 		go.set_position(vmath.vector3(0, -0.08, 0), o.driver)
 		self.tuks[i] = o
 	end
+	-- The server says how the players look; anything odd or missing becomes the usual red
+	local chosen = {}
+	if m then for i = 1, #m.names do local l = m.looks and m.looks[i]; chosen[i] = l and PAINTS[l[1]] and l[2] >= 0 and l[2] <= looks.stickers and l or { (i - 1) % #PAINTS + 1, i == slot and 1 or 0 } end
+	else chosen[1] = self.look end
+	dress(self, chosen, seed)
 	fit(self)
 	self.input.kick = nil                                  -- N or M typed in a name isn't a kick
 	self.acc, self.cam_h, self.roll, self.shake, self.paid = 0, nil, 0, 0, nil
@@ -135,11 +160,13 @@ end
 local function others(self, on)
 	for i, o in ipairs(self.tuks) do if o ~= self.tuks[self.me.id] then
 		msg.post(msg.url(nil, o.driver, "model"), on and "enable" or "disable")
+		if o.sticker then msg.post(msg.url(nil, o.sticker, "model"), on and "enable" or "disable") end
 		msg.post(msg.url(nil, o.id, "model"), on and "enable" or "disable"); msg.post(msg.url(nil, o.shadow, "model"), on and "enable" or "disable")
 	end end
 end
 local function to_screen(self, name)
-	if hud.screen == "garage" then others(self, true); self.cam_h = nil elseif name == "garage" then others(self, false) end
+	local was, will = hud.screen == "garage" or hud.screen == "paint", name == "garage" or name == "paint"
+	if was and not will then others(self, true); self.cam_h = nil elseif will and not was then others(self, false) end
 	hud.screen = name
 end
 local function leave_online(self)
@@ -148,7 +175,7 @@ local function leave_online(self)
 	hud.screen = "menu"
 end
 
-local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name, route = self.choice, levels = self.levels, open = self.open, best = self.best }) end
+local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name, route = self.choice, levels = self.levels, open = self.open, best = self.best, look = self.look }) end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
@@ -165,6 +192,9 @@ function init(self)
 	local saved = sys.load(SAVE)
 	self.wallet, self.levels, self.best, self.open = tonumber(saved.wallet) or 0, saved.levels or {}, saved.best or {}, tonumber(saved.open) or 1
 	hud.garage = { sel = 1, t = -9 }
+	local l = type(saved.look) == "table" and saved.look or {}
+	self.look = { PAINTS[l[1] or 0] and l[1] or 1, tonumber(l[2]) and l[2] >= 0 and l[2] <= looks.stickers and l[2] or 1 }
+	hud.look, hud.paints = self.look, PAINTS
 	audio.mute(saved.muted == true)
 	hud.online.name = type(saved.name) == "string" and saved.name or ""
 	self.choice = tracks.order[1]
@@ -252,7 +282,7 @@ local function react(self, e)
 		end
 		pay.wallet, pay.time, pay.rows, pay.route = self.wallet, me.finish_t, {}, tracks[self.route].name
 		for i, o in ipairs(sim.standings(st)) do
-			pay.rows[i] = { name = o.name, me = o == me, paint = PAINTS[o.id], time = o.finish_t, out = o.wrecked }
+			pay.rows[i] = { name = o.name, me = o == me, paint = self.paints[o.id], time = o.finish_t, out = o.wrecked }
 		end
 		hud.result, hud.screen = pay, "results"
 	end
@@ -283,6 +313,7 @@ local function draw_tuk(self, n, r, o, ahead, dt)
 	local hide = r.safe_t > 0 and not r.finished and math.floor(self.t * 12) % 2 == 1
 	if hide ~= (o.hidden or false) then o.hidden = hide
 		local list = { o.id, o.driver }
+		if o.sticker then list[#list + 1] = o.sticker end
 		for _, m in ipairs(o.mods or {}) do list[#list + 1] = m end
 		for _, id in ipairs(list) do msg.post(msg.url(nil, id, "model"), hide and "disable" or "enable") end
 	end
@@ -343,7 +374,8 @@ end
 -- Round and round your tuk, which stands in the left of the picture
 local function garage_camera(self, me)
 	local x, z = road.to_world(self.track, me.s + 1.2, me.x)
-	local a = self.t * 0.35
+	-- At the paint shop, stay round the back where the sticker is
+	local a = hud.screen == "paint" and 0.45 + math.sin(self.t * 0.5) * 0.55 or self.t * 0.35
 	local dx, dz = math.sin(a), math.cos(a)
 	local heading, pitch = math.atan2(-dx, dz) + 0.4, math.atan2(0.85 - 2.1, 5.2)
 	aim(self, vmath.vector3(x + dx * 5.2, 2.1, z + dz * 5.2), vmath.quat_rotation_y(-heading) * vmath.quat_rotation_x(pitch), heading, pitch)
@@ -404,7 +436,7 @@ function update(self, dt)
 		place(self, c, v.s + (v.os or 0) + v.v * ahead + shift, v.x + (v.ox or 0), 0, (v.dir < 0 and math.pi or 0) - math.atan2(v.lean or 0, math.max(math.abs(v.v), 4)) * v.dir, v.kind == "bike" and -(v.lean or 0) * v.dir * 0.16 or 0, 0, c.name == "tuk" and 1.2 or 0)
 	end
 	for id, c in pairs(self.cars) do if not seen[id] then unmake(c); self.cars[id] = nil end end
-	if hud.screen == "garage" then garage_camera(self, me) else draw_camera(self, me, ahead, dt) end
+	if hud.screen == "garage" or hud.screen == "paint" then garage_camera(self, me) else draw_camera(self, me, ahead, dt) end
 	audio.update(st, me, self.net and hud.screen == "pause" and "race" or hud.screen, dt)
 
 	-- For the display
@@ -416,7 +448,7 @@ function update(self, dt)
 	hud.net, hud.lost = self.net ~= nil, hud.online.lost
 	hud.waiting = self.net and st.phase == "race" and (me.finished or me.wrecked)
 	-- ours is the first, bigger dot
-	for n, r in ipairs(st.tuks) do hud.dots[n == me.id and 1 or n == 1 and me.id or n] = { at = clamp(r.s / st.finish, 0, 1), paint = PAINTS[n], out = r.wrecked } end
+	for n, r in ipairs(st.tuks) do hud.dots[n == me.id and 1 or n == 1 and me.id or n] = { at = clamp(r.s / st.finish, 0, 1), paint = self.paints[n], out = r.wrecked } end
 	local can = hud.screen == "race" and st.phase == "race" and me.crash_t <= 0 and not me.wrecked and not me.finished
 	hud.kick_left, hud.kick_right = can and sim.kick_target(st, me, -1) ~= nil, can and sim.kick_target(st, me, 1) ~= nil
 	hud.tags = {}
@@ -424,7 +456,7 @@ function update(self, dt)
 		local gap = r.s - me.s
 		if r ~= me and gap > 1.5 and gap < 45 and not r.wrecked then
 			local p, d = above(self, r, 2.25)
-			if p then hud.tags[#hud.tags + 1] = { id = n, p = p, name = r.name, friend = r.human, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
+			if p then hud.tags[#hud.tags + 1] = { id = n, p = p, name = r.name, friend = r.human, hp = 1 - math.min(1, r.damage / 100), paint = self.paints[n], d = d } end
 		end
 	end
 	for _, p in ipairs(hud.popups) do if not p.at then p.at = above(self, p.r, 2.7) or vmath.vector3(0) end end
@@ -486,6 +518,17 @@ function ACT.garage(self)
 	hud.garage.t = -9
 	to_screen(self, "garage")
 end
+function ACT.shop(self) audio.play("click"); hud.garage.t = -9; to_screen(self, "paint") end
+function ACT.back(self) audio.play("click"); to_screen(self, "garage") end
+local function wear(self, paint, stick)
+	if paint == self.look[1] and stick == self.look[2] then return end
+	audio.play("click")
+	self.look[1], self.look[2] = paint, stick
+	dress(self, { self.look }, 0); others(self, false)
+	save(self)
+end
+function ACT.paint(self, i) wear(self, i, self.look[2]); hud.garage.row = 0 end
+function ACT.sticker(self, i) wear(self, self.look[1], i); hud.garage.row = 1 end
 function ACT.credits(self) audio.play("click"); to_screen(self, "credits") end
 function ACT.mute(self) audio.mute(not audio.muted); save(self) end
 function ACT.menu(self)
@@ -502,7 +545,7 @@ function ACT.again(self)
 	if self.net then lobby.enter() else new_race(self); hud.screen = "race" end
 end
 function ACT.buy(self, i) buy(self, i) end
-function ACT.go(self) audio.play("click"); lobby.enter(self.choice); save(self) end
+function ACT.go(self) audio.play("click"); lobby.enter(self.choice, self.look); save(self) end
 function ACT.leave(self) audio.play("click"); if hud.online.step == "form" then to_screen(self, "menu") else lobby.leave() end end
 function ACT.field(self, name) hud.online.field = name end
 function ACT.route(self, step) lobby.route(next_route(hud.online.route, step)) end
@@ -515,7 +558,8 @@ function ACT.letter(self, ch) if ch == "<" then lobby.rub() else lobby.type(hud.
 -- Which key does what on which screen
 local KEYS = {
 	menu = { ok = "race", enter = "race", friends = "friends", garage = "garage", credits = "credits", mute = "mute" },
-	garage = { back = "menu", garage = "menu", mute = "mute" },
+	garage = { back = "menu", garage = "menu", credits = "shop", mute = "mute" },
+	paint = { back = "back", credits = "back", ok = "back", enter = "back", garage = "menu", mute = "mute" },
 	credits = { credits = "menu", ok = "menu", enter = "menu", back = "menu" },
 	pause = { ok = "resume", enter = "resume", pause = "resume", restart = "restart", back = "menu", mute = "mute" },
 	results = { ok = "again", enter = "again", garage = "garage", back = "menu", restart = "again", mute = "mute" },
@@ -555,6 +599,12 @@ function on_input(self, id, action)
 		elseif id == hash("pause") or id == hash("back") then hud.screen = "pause"
 		elseif id == hash("restart") and not self.net then ACT.restart(self) end
 	elseif screen == "menu" and step and step[1] ~= 0 then choose(self, next_route(self.choice, step[1], self.open))
+	elseif screen == "paint" and step then
+		-- Up and down swap between colours and stickers; left and right go through them
+		local g = hud.garage
+		if step[2] ~= 0 then g.row = clamp((g.row or 0) + step[2], 0, 1); audio.play("click")
+		elseif (g.row or 0) == 0 then wear(self, (self.look[1] - 1 + step[1]) % #PAINTS + 1, self.look[2])
+		else wear(self, self.look[1], (self.look[2] + step[1]) % (looks.stickers + 1)) end
 	elseif screen == "garage" then
 		local g = hud.garage
 		if step then

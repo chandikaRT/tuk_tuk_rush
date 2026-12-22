@@ -389,11 +389,6 @@ embedded_components {
   data: "prototype: \"/assets/gen/tuk.go\"\n"
 }
 embedded_components {
-  id: "tuk_player"
-  type: "factory"
-  data: "prototype: \"/assets/gen/tuk_player.go\"\n"
-}
-embedded_components {
   id: "galle_shop_l0"
   type: "factory"
   data: "prototype: \"/assets/gen/galle_shop_l0.go\"\nload_dynamically: true\n"
@@ -862,6 +857,61 @@ embedded_components {
   id: "driver_4"
   type: "factory"
   data: "prototype: \"/assets/gen/driver_4.go\"\n"
+}
+embedded_components {
+  id: "sticker_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_1.go\"\n"
+}
+embedded_components {
+  id: "sticker_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_2.go\"\n"
+}
+embedded_components {
+  id: "sticker_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_3.go\"\n"
+}
+embedded_components {
+  id: "sticker_4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_4.go\"\n"
+}
+embedded_components {
+  id: "sticker_5"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_5.go\"\n"
+}
+embedded_components {
+  id: "sticker_6"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_6.go\"\n"
+}
+embedded_components {
+  id: "sticker_7"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_7.go\"\n"
+}
+embedded_components {
+  id: "sticker_8"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_8.go\"\n"
+}
+embedded_components {
+  id: "sticker_9"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_9.go\"\n"
+}
+embedded_components {
+  id: "sticker_10"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_10.go\"\n"
+}
+embedded_components {
+  id: "sticker_11"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_11.go\"\n"
 }
 embedded_components {
   id: "shadow"

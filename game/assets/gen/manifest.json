@@ -1673,24 +1673,6 @@
    ]
   },
   {
-   "name": "tuk_player",
-   "atlas": "tuk",
-   "cutout": true,
-   "type": "tuk",
-   "tris": 9598,
-   "verts": 7506,
-   "lo": [
-    -0.66,
-    0,
-    -2.4
-   ],
-   "hi": [
-    0.66,
-    1.6,
-    0.04
-   ]
-  },
-  {
    "name": "galle_shop_l0",
    "atlas": "galle",
    "cutout": false,

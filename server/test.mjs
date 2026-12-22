@@ -41,7 +41,7 @@ async function player(name, delay, jitter) {
     me.ws.on('message', d => later('in', () => {
       const s = d.toString();
       if (s[0] === 's') { receive(s); me.raw = (me.raw || 0) + s.length; me.lines = (me.lines || 0) + 1; return; }
-      const m = JSON.parse(s); if (m.t === 'room') me.room = m; else if (m.t === 'error') me.errors.push(m.text); else if (m.t === 'start') { me.starts++; begin(m.seed, m.names.join('\n'), m.you, m.route); me.on = true; }
+      const m = JSON.parse(s); if (m.t === 'room') me.room = m; else if (m.t === 'error') me.errors.push(m.text); else if (m.t === 'start') { me.starts++; me.looks = m.looks; begin(m.seed, m.names.join('\n'), m.you, m.route); me.on = true; }
     }));
   });
   me.say = m => me.ws.send(JSON.stringify(m)); me.state = () => { const [tick, phase, s, avg, worst, slack, order, damage] = state().split('|'); return { tick: +tick, phase, s: s.split(',').map(Number), avg: +avg, worst: +worst, slack, order, damage }; };
@@ -53,11 +53,11 @@ async function player(name, delay, jitter) {
 const D = REMOTE ? [[0, 0], [0, 0], [100, 40]] : [[40, 10], [120, 30], [260, 80]];
 const a = await player('Amal', ...D[0]), b = await player('Bimali', ...D[1]), c = await player('Amal', ...D[2]);
 if (REMOTE) { const t = performance.now(); await new Promise(r => { a.ws.once('pong', r); a.ws.ping(); }); console.log(`there and back: ${(performance.now() - t).toFixed(0)} ms`); }
-a.say({ t: 'create', name: 'Amal<b>' }); await wait(REMOTE ? 1500 : 200);
+a.say({ t: 'create', name: 'Amal<b>', look: [9, 4] }); await wait(REMOTE ? 1500 : 200);
 check('a race gets a code', /^[A-Z]{4}$/.test(a.room?.code || ''), a.room?.code);
 b.say({ t: 'join', code: 'zzzz', name: 'B' }); await wait(REMOTE ? 1500 : 400);
 check('a wrong code is refused', b.errors[0] === 'No race with that code');
-b.say({ t: 'join', code: a.room.code.toLowerCase(), name: 'Bimali' }); c.say({ t: 'join', code: a.room.code, name: 'Amal' }); await wait(REMOTE ? 2000 : 700);
+b.say({ t: 'join', code: a.room.code.toLowerCase(), name: 'Bimali', look: [99, 'x'] }); c.say({ t: 'join', code: a.room.code, name: 'Amal' }); await wait(REMOTE ? 2000 : 700);
 check('everyone is in the lobby', a.room.players.length === 3 && a.room.host && !b.room.host, a.room.players.map(p => p.name).join(', '));
 b.say({ t: 'route', route: 'pettah' }); a.say({ t: 'route', route: process.env.ROUTE || 'marine' }); await wait(REMOTE ? 800 : 300);
 check('the host picks the route', b.room.route === (process.env.ROUTE || 'marine'), b.room.route);
@@ -67,6 +67,7 @@ const B0 = [a, b, c].map(p => p.ws._socket.bytesRead), t0 = performance.now();
 const near = () => { const s = [a, b, c].map(p => p.state()); const lo = Math.min(...s.map(q => q.tick)); return s; };
 await wait(10000);
 let s = near();
+check('everyone knows how the others look', JSON.stringify(c.looks) === JSON.stringify(a.looks) && a.looks.length === 3 && JSON.stringify(a.looks[0]) === '[9,4]' && a.looks.every(l => l[0] <= 12), JSON.stringify(a.looks));
 check('all three are racing', s.every(q => q.phase === 'race'), s.map(q => `step ${q.tick}`).join(', '));
 const rate = [a, b, c].map((p, i) => (p.ws._socket.bytesRead - B0[i]) / (performance.now() - t0));
 check('little data', Math.max(...rate) < 8, rate.map(r => r.toFixed(1) + ' KB/s').join(', ') + ` (${(a.raw / a.lines / 100).toFixed(1)} unpacked)`);

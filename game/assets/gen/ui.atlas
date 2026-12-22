@@ -47,6 +47,39 @@ images {
   image: "/assets/gen/ui_springs.png"
 }
 images {
+  image: "/assets/gen/ui_sticker1.png"
+}
+images {
+  image: "/assets/gen/ui_sticker10.png"
+}
+images {
+  image: "/assets/gen/ui_sticker11.png"
+}
+images {
+  image: "/assets/gen/ui_sticker2.png"
+}
+images {
+  image: "/assets/gen/ui_sticker3.png"
+}
+images {
+  image: "/assets/gen/ui_sticker4.png"
+}
+images {
+  image: "/assets/gen/ui_sticker5.png"
+}
+images {
+  image: "/assets/gen/ui_sticker6.png"
+}
+images {
+  image: "/assets/gen/ui_sticker7.png"
+}
+images {
+  image: "/assets/gen/ui_sticker8.png"
+}
+images {
+  image: "/assets/gen/ui_sticker9.png"
+}
+images {
   image: "/assets/gen/ui_tyres.png"
 }
 margin: 2

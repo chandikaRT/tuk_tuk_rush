@@ -1,7 +1,7 @@
 -- Everything on screen that isn't the 3D world, in the style of the web version. Reads main/shared.lua every frame;
 -- clicks go into hud.clicks for main/game.script. Positions are on a 1280 x 720 page with y going down.
 local credits, tracks, garage = require "data.credits", require "data.tracks", require "sim.garage"
-local hud = require "main.shared"
+local hud, looks = require "main.shared", require "data.looks"
 local V3, V4 = vmath.vector3, vmath.vector4
 local function hex(c, a) return V4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, a or 1) end
 local DARK, SHADE, PAPER = hex("18141e", 0.72), hex("28101e"), hex("fff8eb", 0.97)
@@ -230,10 +230,31 @@ function init(self)
 		hot(self, "garage", c.b, "buy", i)
 		self.parts[i] = c
 	end
-	self.gmsg = text(p, "", 935, 594, 21)
+	self.gmsg = text(p, "", 935, 598, 21)
 	button(self, p, "garage", 130, 664, 190, "ESC", "BACK", "menu")
+	button(self, p, "garage", 935, 676, 330, "C", "COLOURS & STICKERS", "shop", YELLOW)
 	self.key_help[#self.key_help + 1] = text(p, "Arrow keys choose" .. DOT .. "SPACE buys" .. DOT .. "or click a card", 246, 664, 16, PEACH, L)
-	text(p, "Upgrades count against the computer. With friends, everyone drives the same tuk.", 935, 632, 15, PEACH)
+	text(p, "Upgrades count against the computer. With friends, everyone's is equally good.", 935, 630, 15, PEACH)
+
+	-- ----- Paint shop: same view of the tuk, from behind -----
+	p = page(self, "paint", "shade_side", hex("1e101a", 0.9))
+	text(p, "PAINT SHOP", 196, 52, 58, YELLOW, C, "black", true)
+	self.shop_titles = { text(p, "Colour", 632, 116, 24, PEACH, L, "black"), text(p, "Sticker", 632, 318, 24, PEACH, L, "black") }
+	self.swatches, self.stickers = {}, {}
+	for i in ipairs(looks.paints) do
+		local x, y = 672 + (i - 1) % 6 * 102, 172 + math.floor((i - 1) / 6) * 76
+		local ring, b = shape(p, "panel", x, y, 98, 72, YELLOW), shape(p, "panel", x, y, 86, 60, hex(looks.paints[i]))
+		self.swatches[i] = ring; hot(self, "paint", b, "paint", i)
+	end
+	for i = 0, looks.stickers do
+		local x, y = 725 + i % 3 * 206, 370 + math.floor(i / 3) * 62
+		local ring, b = shape(p, "panel", x, y, 202, 58, YELLOW), shape(p, "panel", x, y, 192, 48, hex("33323c"))
+		if i == 0 then text(p, "No sticker", x, y + 1, 18, WHITE) else shape(p, "sticker" .. i, x, y, 152, 44) end
+		self.stickers[i] = ring; hot(self, "paint", b, "sticker", i)
+	end
+	button(self, p, "paint", 130, 664, 190, "ESC", "BACK", "back")
+	self.key_help[#self.key_help + 1] = text(p, "Left / Right choose" .. DOT .. "Up / Down switch" .. DOT .. "or click", 246, 664, 16, PEACH, L)
+	text(p, "Free, and your friends see it too", 930, 640, 17, PEACH)
 
 	-- ----- Racing with friends -----
 	p = page(self, "online", nil, hex("28101e", 0.7))
@@ -270,7 +291,7 @@ function init(self)
 	self.people = {}
 	for i = 1, 8 do
 		local x, y = i % 2 == 1 and 500 or 780, 372 + math.floor((i - 1) / 2) * 50
-		self.people[i] = { b = m(shape(p, "small", x, y, 266, 42, PAPER)), n = m(text(p, "", x, y + 1, 20, INK)) }
+		self.people[i] = { b = m(shape(p, "small", x, y, 266, 42, PAPER)), n = m(text(p, "", x, y + 1, 20, INK)), dot = m(shape(p, "dot", x - 113, y, 20, 20)) }
 	end
 	local _, start = button(self, p, "online", 640, 600, 330, "SPACE", "START THE RACE", "go", YELLOW)
 	self.start_b = start
@@ -384,6 +405,7 @@ local function show_online(self)
 		for i, n in ipairs(self.people) do
 			local q = o.players[i]
 			gui.set_text(n.n, q and q.name .. (q.you and "  (you)" or "") .. (q.host and "  host" or "") or "computer rival")
+			gui.set_enabled(n.dot, q ~= nil and q.paint ~= nil); if q and hud.paints[q.paint] then gui.set_color(n.dot, hud.paints[q.paint]) end
 			gui.set_color(n.n, q and INK or V4(1, 1, 1, 0.55)); gui.set_color(n.b, q and (q.you and hex("fde3a7") or PAPER) or V4(1, 1, 1, 0.12))
 		end
 		gui.set_text(self.room_hint, o.racing and "They're racing: you're in the next one" or not o.host and "Waiting for the host to start" or "")
@@ -403,6 +425,10 @@ function update(self, dt)
 	if hud.screen == "menu" then show_menu(self)
 	elseif hud.screen == "garage" then show_garage(self)
 	elseif hud.screen == "online" then show_online(self)
+	elseif hud.screen == "paint" then
+		for i, n in ipairs(self.swatches) do gui.set_enabled(n, i == hud.look[1]) end
+		for i = 0, looks.stickers do gui.set_enabled(self.stickers[i], i == hud.look[2]) end
+		for i, n in ipairs(self.shop_titles) do gui.set_color(n, not hud.touch and (hud.garage.row or 0) == i - 1 and YELLOW or PEACH) end
 	elseif hud.screen == "pause" then
 		gui.set_text(self.pause_title, hud.net and "STILL RACING!" or "PAUSED")
 		gui.set_text(self.pause_r, hud.net and "LEAVE" or "RESTART")

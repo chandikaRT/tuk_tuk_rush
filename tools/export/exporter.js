@@ -62,11 +62,6 @@ async function run() {
   // The Sketchfab tuk, unpainted (yellow): Defold repaints it per racer in the shader
   const tuk = atlas('tuk', 1024, 1000), plain = models.tuk[0].clone(true);
   add('tuk', tuk, plain, { type: 'tuk' }, [0, 0, 0], true);
-  const own = new THREE.Group(); own.add(models.tuk[0].clone(true));
-  // Pale yellow lettering, so the paint shader leaves it alone
-  const withSticker = buildTuk({ ...PLAYER_PAINT, trim: '#ffe9b8' }, '', 'අම්මා', {}); withSticker.updateMatrixWorld(true);
-  withSticker.traverseVisible(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry') { const d = o.clone(); d.matrixAutoUpdate = false; d.matrix.copy(o.matrixWorld); own.add(d); } });
-  add('tuk_player', tuk, own, { type: 'tuk' }, [0, 0, 0], true);
 
   // The other two routes. (A new export also redraws Pettah with slightly different details.)
   // Marine Drive has the sea on its right, so only its left side is built up.
