@@ -18,6 +18,14 @@ local HITS = { "WHAM!", "THWACK!", "BAM!", "OOF!" }
 local function smooth(rate, dt) return 1 - math.exp(-rate * dt) end
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 
+-- What the player is doing, from the keys or the thumbs. With thumbs the gas is on unless you brake.
+local function controls(self)
+	local i, t = self.input, hud.thumb
+	local steer = (i.right and 1 or 0) - (i.left and 1 or 0)
+	if hud.touch then return { gas = not t.brake, brake = t.brake, steer = steer ~= 0 and steer or t.steer and t.steer * math.abs(t.steer) ^ 0.4 or 0, kick = i.kick } end
+	return { gas = i.gas, brake = i.brake, steer = steer, kick = i.kick }
+end
+
 -- ----- Things on the road -----
 local function make(name, w, d)
 	return { id = street.spawn(name), shadow = street.spawn("shadow", nil, nil, vmath.vector3(w * 1.35, 1, d * 1.15)), name = name }
@@ -162,6 +170,8 @@ function init(self)
 	new_race(self)
 	hud.screen = self.auto and "race" or "menu"
 	self.tester = self.auto
+	-- Phones and tablets start with the thumb controls
+	hud.touch = html5 ~= nil and html5.run("matchMedia('(pointer: coarse)').matches") == "true"
 	-- Opened from a friend's link
 	local room = link.asked_room()
 	if room ~= "" then lobby.open(); hud.online.code = room; hud.screen = "online" end
@@ -335,13 +345,13 @@ function update(self, dt)
 		-- With friends the race doesn't wait for a pause screen
 		local ctl = { steer = 0 }
 		if self.auto then ctl = sim.autopilot(st, me)
-		elseif hud.screen == "race" then ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0), kick = i.kick } end
+		elseif hud.screen == "race" then ctl = controls(self) end
 		i.kick = nil
 		for _, e in ipairs(online.advance(self.net, dt, ctl)) do react(self, e); audio.event(st, me, e) end
 	elseif hud.screen == "race" or hud.screen == "results" then
 		self.acc = self.acc + dt
 		while self.acc >= sim.STEP do
-			local ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0), kick = i.kick }
+			local ctl = controls(self)
 			sim.step(st, { self.auto and sim.autopilot(st, me) or ctl })
 			i.kick = nil
 			for _, e in ipairs(st.events) do
@@ -468,6 +478,11 @@ function ACT.leave(self) audio.play("click"); if hud.online.step == "form" then 
 function ACT.field(self, name) hud.online.field = name end
 function ACT.route(self, step) lobby.route(next_route(hud.online.route, step)) end
 
+function ACT.kick_left(self) self.input.kick = -1 end
+function ACT.kick_right(self) self.input.kick = 1 end
+function ACT.pause(self) if hud.screen == "race" then hud.screen = "pause" end end
+function ACT.letter(self, ch) if ch == "<" then lobby.rub() else lobby.type(hud.online.field == "name" and #hud.online.name > 0 and ch:lower() or ch) end end
+
 -- Which key does what on which screen
 local KEYS = {
 	menu = { ok = "race", enter = "race", friends = "friends", garage = "garage", credits = "credits", mute = "mute" },
@@ -499,6 +514,8 @@ end
 
 function on_input(self, id, action)
 	-- Driving keys count from the moment they're pressed, whatever is on screen
+	-- A real key means there is a keyboard after all
+	if action.pressed and id ~= hash("touch") and id ~= hash("touch_multi") and id ~= hash("text") then hud.touch, hud.thumb = false, {} end
 	if HOLD[id] then if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end end
 	if id ~= hash("text") and not action.pressed and not (id == hash("rub") and action.repeated) then return end
 	local screen = hud.screen

@@ -40,6 +40,7 @@ max_particle_count = 1024
 max_count = 256
 
 [html5]
+htmlfile = /main/page.html
 heap_size = 256
 scale_mode = stretch
 show_made_with_defold = 0

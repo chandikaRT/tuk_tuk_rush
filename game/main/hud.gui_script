@@ -58,32 +58,34 @@ local function page(self, name, shade, colour)
 end
 local function hot(self, screen, node, what, n) self.hot[#self.hot + 1] = { screen = screen, node = node, what = what, n = n } end
 -- White key caps in a row with a word underneath
-local function keys(p, caps, label, x, y)
+local function keys(self, p, caps, label, x, y)
+	local h = self.key_help
 	local widths, total = {}, -6
 	for i, k in ipairs(caps) do widths[i] = math.max(40, #k * 11 + 20); total = total + widths[i] + 6 end
 	local at = x - total / 2
 	for i, k in ipairs(caps) do
-		shape(p, "key", at + widths[i] / 2, y, widths[i], 40)
-		text(p, k, at + widths[i] / 2, y - 2, 18, INK)
+		h[#h + 1] = shape(p, "key", at + widths[i] / 2, y, widths[i], 40)
+		h[#h + 1] = text(p, k, at + widths[i] / 2, y - 2, 18, INK)
 		at = at + widths[i] + 6
 	end
-	if label then text(p, label, x, y + 36, 16) end
+	if label then h[#h + 1] = text(p, label, x, y + 36, 16) end
 end
--- A big button: key cap and words
+-- A big button: key cap and words. On a touch screen the cap goes and the words move to the middle.
 local function button(self, p, screen, x, y, w, cap, label, what, colour)
 	local b = shape(p, "panel", x, y, w, 52, colour or PAPER)
 	local cw = math.max(36, #cap * 10 + 18)
 	local function on(n, dx) gui.set_parent(n, b); gui.set_position(n, V3(dx, 0, 0)); return n end
-	on(shape(p, "small", 0, 0, cw, 30, INK), -w / 2 + 14 + cw / 2)
-	on(text(p, cap, 0, 0, 15, WHITE), -w / 2 + 14 + cw / 2)
+	local k, l = on(shape(p, "small", 0, 0, cw, 30, INK), -w / 2 + 14 + cw / 2), on(text(p, cap, 0, 0, 15, WHITE), -w / 2 + 14 + cw / 2)
 	local t = on(text(p, label, 0, 0, 21, INK, C, "black"), (cw + 14) / 2)
+	self.caps[#self.caps + 1] = { k, l, t, (cw + 14) / 2 }
 	hot(self, screen, b, what)
 	return t, b
 end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
-	self.t, self.live, self.pages, self.hot = 0, {}, {}, {}
+	self.t, self.live, self.pages, self.hot, self.caps, self.fingers = 0, {}, {}, {}, {}, {}
+	self.key_help, self.thumb_help = {}, {}
 
 	-- ----- The race -----
 	self.race = {}
@@ -101,13 +103,13 @@ function init(self)
 	r(shape(nil, "panel", 1260, 18, 170, 50, DARK, TR, "r", "t"))
 	self.time = r(text(nil, "", 1242, 44, 30, WHITE, R, "bold", false, "r", "t"))
 	self.fps = r(text(nil, "", 1250, 82, 13, V4(1, 1, 1, 0.8), R, "bold", true, "r", "t"))
-	r(shape(nil, "panel", 20, 702, 300, 50, DARK, BL, "l", "b"))
-	r(text(nil, "TUK", 38, 678, 18, PEACH, L, "black", false, "l", "b"))
-	r(shape(nil, "small", 88, 677, 214, 18, V4(1, 1, 1, 0.22), L, "l", "b", 8))
+	local low = { r(shape(nil, "panel", 20, 702, 300, 50, DARK, BL, "l", "b")), r(text(nil, "TUK", 38, 678, 18, PEACH, L, "black", false, "l", "b")),
+		r(shape(nil, "small", 88, 677, 214, 18, V4(1, 1, 1, 0.22), L, "l", "b", 8)) }
 	self.hp = r(shape(nil, "small", 88, 677, 214, 18, LIME, L, "l", "b", 8))
-	r(shape(nil, "panel", 1260, 702, 200, 70, DARK, BR, "r", "b"))
+	low[4] = self.hp; low[5] = r(shape(nil, "panel", 1260, 702, 200, 70, DARK, BR, "r", "b"))
 	self.speed = r(text(nil, "", 1184, 668, 50, WHITE, R, "black", false, "r", "b"))
-	r(text(nil, "km/h", 1244, 675, 17, PEACH, R, "bold", false, "r", "b"))
+	low[6] = self.speed; low[7] = r(text(nil, "km/h", 1244, 675, 17, PEACH, R, "bold", false, "r", "b"))
+	self.low = low
 	self.bend = r(text(nil, "", 640, 112, 34, YELLOW, C, "black", true, nil, "t"))
 	self.kick = {}
 	for side = -1, 1, 2 do
@@ -118,6 +120,23 @@ function init(self)
 		gui.set_parent(k, b); gui.set_position(k, V3(-side * 8, 8, 0)); gui.set_parent(w, b); gui.set_position(w, V3(0, -17, 0))
 		self.kick[side] = b
 	end
+	-- Thumb controls: steer on the left; kicks, brake and pause on the right. The tuk gives itself gas.
+	self.thumbs = {}
+	local GLASS = hex("18141e", 0.42)
+	local function pad(name, x, y, w, h, side, label, icon)
+		local n = r(shape(nil, "panel", x, y, w, h, GLASS, C, side, "b"))
+		local function on(c, dx, dy) gui.set_parent(c, n); gui.set_position(c, V3(dx, dy, 0)); return c end
+		if icon then on(shape(nil, icon, 0, 0, 34, 34, WHITE), 0, label and 14 or 0) end
+		if label then on(text(nil, label, 0, 0, 20, WHITE, C, "black"), 0, icon and -24 or 0) end
+		self.thumbs[name] = { n = n, w = w, h = h }
+		return n, on
+	end
+	local steer, on = pad("steer", 215, 600, 380, 170, "l")
+	on(shape(nil, "left", 0, 0, 44, 44, V4(1, 1, 1, 0.7)), -140, 0); on(shape(nil, "right", 0, 0, 44, 44, V4(1, 1, 1, 0.7)), 140, 0)
+	self.knob = on(shape(nil, "dot", 0, 0, 86, 86, V4(1, 1, 1, 0.45)), 0, 0)
+	pad("kick_left", 1010, 470, 130, 120, "r", "KICK", "left"); pad("kick_right", 1155, 470, 130, 120, "r", "KICK", "right")
+	pad("brake", 1083, 612, 275, 130, "r", "BRAKE")
+	local pause = pad("pause", 1040, 43, 72, 50, "r", "II"); gui.set_yanchor(pause, gui.ANCHOR_TOP)
 	self.tags = {}
 	for i = 1, 7 do
 		local b = r(shape(nil, "small", 0, 0, 112, 34, DARK))
@@ -147,9 +166,10 @@ function init(self)
 		hot(self, "menu", c.b, "choose", i)
 		self.cards[i] = c
 	end
-	keys(p, { "W" }, "gas", 330, 482); keys(p, { "S" }, "brake", 420, 482); keys(p, { "A", "D" }, "steer", 535, 482)
-	keys(p, { "N", "M" }, "kick left / right", 692, 482); keys(p, { "P" }, "pause", 822, 482); keys(p, { "R" }, "restart", 912, 482)
-	text(p, "Finish in the top 3 to open the next race" .. DOT .. "knock rivals out for bonus cash" .. DOT .. "arrow keys work too", 640, 564, 16, PEACH)
+	keys(self, p, { "W" }, "gas", 330, 482); keys(self, p, { "S" }, "brake", 420, 482); keys(self, p, { "A", "D" }, "steer", 535, 482)
+	keys(self, p, { "N", "M" }, "kick left / right", 692, 482); keys(self, p, { "P" }, "pause", 822, 482); keys(self, p, { "R" }, "restart", 912, 482)
+	text(p, "Finish in the top 3 to open the next race" .. DOT .. "knock rivals out for bonus cash", 640, 564, 16, PEACH)
+	self.thumb_help[1] = text(p, "Left thumb steers" .. DOT .. "right thumb kicks and brakes" .. DOT .. "the tuk drives by itself", 640, 498, 22, WHITE)
 	button(self, p, "menu", 380, 632, 210, "SPACE", "RACE", "race", YELLOW)
 	button(self, p, "menu", 660, 632, 316, "F", "RACE WITH FRIENDS", "friends")
 	button(self, p, "menu", 930, 632, 190, "G", "GARAGE", "garage")
@@ -161,12 +181,13 @@ function init(self)
 	-- ----- Pause -----
 	p = page(self, "pause", nil, hex("28101e", 0.62))
 	self.pause_title = text(p, "", 640, 210, 90, YELLOW, C, "black", true)
-	keys(p, { "W" }, "gas", 380, 340); keys(p, { "S" }, "brake", 470, 340); keys(p, { "A", "D" }, "steer", 585, 340)
-	keys(p, { "N", "M" }, "kick left / right", 742, 340); keys(p, { "O" }, "sound", 872, 340)
+	keys(self, p, { "W" }, "gas", 380, 340); keys(self, p, { "S" }, "brake", 470, 340); keys(self, p, { "A", "D" }, "steer", 585, 340)
+	keys(self, p, { "N", "M" }, "kick left / right", 742, 340); keys(self, p, { "O" }, "sound", 872, 340)
 	button(self, p, "pause", 400, 480, 250, "SPACE", "CARRY ON", "resume", YELLOW)
 	self.pause_r = button(self, p, "pause", 660, 480, 230, "R", "RESTART", "restart")
 	local _, esc = button(self, p, "pause", 890, 480, 190, "ESC", "MENU", "menu")
 	self.pause_menu = esc
+	self.thumb_help[2] = text(p, "Left thumb steers" .. DOT .. "right thumb kicks and brakes", 640, 350, 22, WHITE)
 	self.pause_note = text(p, "", 640, 560, 20, PEACH)
 
 	-- ----- Results -----
@@ -211,7 +232,7 @@ function init(self)
 	end
 	self.gmsg = text(p, "", 935, 594, 21)
 	button(self, p, "garage", 130, 664, 190, "ESC", "BACK", "menu")
-	text(p, "Arrow keys choose" .. DOT .. "SPACE buys" .. DOT .. "or click a card", 246, 664, 16, PEACH, L)
+	self.key_help[#self.key_help + 1] = text(p, "Arrow keys choose" .. DOT .. "SPACE buys" .. DOT .. "or click a card", 246, 664, 16, PEACH, L)
 	text(p, "Upgrades count against the computer. With friends, everyone drives the same tuk.", 935, 632, 15, PEACH)
 
 	-- ----- Racing with friends -----
@@ -223,12 +244,24 @@ function init(self)
 	self.fields = {}
 	for i, d in ipairs({ { "name", "Your name" }, { "code", "Race code" } }) do
 		local y = 150 + i * 80
-		f(text(p, d[2], 590, y, 26, WHITE, R))
-		self.fields[d[1]] = { b = f(shape(p, "panel", 770, y, 320, 60, PAPER)), v = f(text(p, "", 630, y, 30, INK, L, "black")) }
+		local l = f(text(p, d[2], 590, y, 26, WHITE, R))
+		self.fields[d[1]] = { l = l, b = f(shape(p, "panel", 770, y, 320, 60, PAPER)), v = f(text(p, "", 630, y, 30, INK, L, "black")) }
 		hot(self, "online", self.fields[d[1]].b, "field", d[1])
 	end
 	self.go_text, self.go_b = button(self, p, "online", 640, 420, 400, "ENTER", "", "go", YELLOW)
-	f(text(p, "Leave the code empty to start your own race, or type a friend's code to join theirs" .. DOT .. "TAB switches box", 640, 490, 17, PEACH))
+	self.form_note = f(text(p, "Leave the code empty to start your own race, or type a friend's code to join theirs", 640, 490, 17, PEACH))
+	-- Letters to tap, where there is no keyboard
+	self.letters = {}
+	for row, l in ipairs({ "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM<" }) do
+		for i = 1, #l do
+			local ch, w = l:sub(i, i), 74
+			local x, y = 640 + (i - (#l + 1) / 2) * (w + 8), 500 + (row - 1) * 66
+			local b, t = shape(p, "small", x, y, w, 58, PAPER), nil
+			if ch == "<" then t = shape(p, "left", x, y, 26, 26, INK) else t = text(p, ch, x, y + 1, 28, INK, C, "black") end
+			self.letters[#self.letters + 1] = b; self.letters[#self.letters + 1] = t
+			hot(self, "online", b, "letter", ch)
+		end
+	end
 	m(shape(p, "panel", 640, 196, 300, 96, PAPER)); self.room_code = m(text(p, "", 640, 198, 72, INK, C, "black"))
 	self.invite = m(text(p, "", 640, 266, 18, WHITE))
 	self.arrows = {}
@@ -258,6 +291,20 @@ end
 
 local function health(v) return v > 0.5 and LIME or v > 0.25 and YELLOW or RED end
 local function show(list, on) for _, n in ipairs(list) do gui.set_enabled(n, on) end end
+
+-- Switches the screens between keyboard and touch
+local function set_touch(self, on)
+	self.touch = on
+	for _, c in ipairs(self.caps) do gui.set_enabled(c[1], not on); gui.set_enabled(c[2], not on); gui.set_position(c[3], V3(on and 0 or c[4], 0, 0)) end
+	show(self.key_help, not on); show(self.thumb_help, on)
+	-- The tuk's health and speed make room for the thumbs
+	for _, n in ipairs(self.low) do
+		local p = gui.get_position(n)
+		if on ~= (self.moved or false) then p.y = p.y + (on and 545 or -545) end
+		gui.set_position(n, p); gui.set_yanchor(n, on and gui.ANCHOR_TOP or gui.ANCHOR_BOTTOM)
+	end
+	self.moved = on
+end
 
 local function show_results(self, p)
 	gui.set_text(self.title, p.out and "WRECKED!" or p.pos == 1 and "YOU WIN!" or ordinal(p.pos) .. " PLACE")
@@ -316,6 +363,14 @@ local function show_online(self)
 	local o, blink = hud.online, math.floor(self.t * 2) % 2 == 0
 	local form, room = o.step == "form", o.step == "room"
 	show(self.form, form); show(self.room, room)
+	show(self.letters, form and self.touch); gui.set_enabled(self.form_note, form and not self.touch)
+	for i, d in ipairs({ "name", "code" }) do
+		-- higher up when the letters need the room
+		local y = self.touch and 132 + (i - 1) * 74 + 28 or 150 + i * 80
+		local b, v, l = self.fields[d].b, self.fields[d].v, self.fields[d].l
+		for n, x in pairs({ [b] = 770, [v] = 630, [l] = 590 }) do gui.set_position(n, V3(x - 640, 360 - y, 0)) end
+	end
+	gui.set_position(self.go_b, V3(0, 360 - (self.touch and 338 or 420), 0))
 	gui.set_enabled(self.go_b, form); gui.set_enabled(self.start_b, room and o.host and not o.racing)
 	for k, n in pairs(self.fields) do
 		gui.set_text(n.v, o[k] .. (o.field == k and blink and "|" or ""))
@@ -341,6 +396,7 @@ function update(self, dt)
 	self.t = self.t + dt
 	if not hud.pos then return end          -- nothing to show until the race script has run once
 	local racing = hud.screen == "race" or hud.screen == "pause"
+	if self.touch ~= hud.touch then set_touch(self, hud.touch) end
 	show(self.race, racing)
 	for name, p in pairs(self.pages) do gui.set_enabled(p[1], hud.screen == name); gui.set_enabled(p[2], hud.screen == name) end
 
@@ -379,7 +435,7 @@ function update(self, dt)
 		gui.set_text(self.route, hud.route:upper())
 		local hp = 1 - hud.damage / 100
 		gui.set_size(self.hp, V3(math.max(1, 214 * hp), 18, 0)); gui.set_color(self.hp, health(hp))
-		gui.set_text(self.fps, string.format("%d fps%s", hud.fps or 0, hud.auto and "  AUTOPILOT" or ""))
+		gui.set_text(self.fps, hud.touch and "" or string.format("%d fps%s", hud.fps or 0, hud.auto and "  AUTOPILOT" or ""))
 		gui.set_text(self.bend, math.abs(hud.bend) > 0.007 and hud.phase == "race" and (hud.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
 		for i, d in ipairs(self.dots) do
 			local v = hud.dots[i]
@@ -389,7 +445,14 @@ function update(self, dt)
 				gui.set_color(d, V4(v.paint.x, v.paint.y, v.paint.z, v.out and 0.35 or 1))
 			end
 		end
-		gui.set_enabled(self.kick[-1], hud.kick_left); gui.set_enabled(self.kick[1], hud.kick_right)
+		gui.set_enabled(self.kick[-1], hud.kick_left and not hud.touch); gui.set_enabled(self.kick[1], hud.kick_right and not hud.touch)
+		for name, c in pairs(self.thumbs) do
+			gui.set_enabled(c.n, hud.touch and hud.screen == "race")
+			local ready, held = name == "kick_left" and hud.kick_left or name == "kick_right" and hud.kick_right, hud.thumb[name]
+			local col = ready and V4(YELLOW) or held and V4(1, 1, 1, 0.45) or hex("18141e", 0.42)
+			if name ~= "steer" then gui.set_color(c.n, col) end
+		end
+		gui.set_position(self.knob, V3((hud.thumb.steer or 0) * 125, 0, 0))
 		local pulse = 1 + math.sin(self.t * 12) * 0.05
 		gui.set_scale(self.kick[-1], V3(pulse, pulse, 1)); gui.set_scale(self.kick[1], V3(pulse, pulse, 1))
 		for i, t in ipairs(self.tags) do
@@ -428,8 +491,47 @@ function update(self, dt)
 	end
 end
 
+-- Which control a new finger lands on. A little outside still counts, and the whole lower left steers.
+local function control_at(self, t)
+	local w, h = window.get_size()
+	local k = math.min(w / 1280, h / 720)
+	local best, near
+	for name, c in pairs(self.thumbs) do
+		if name ~= "steer" then
+			local p = gui.get_screen_position(c.n)
+			local dx, dy = math.max(0, math.abs(t.screen_x - p.x) - c.w / 2 * k), math.max(0, math.abs(t.screen_y - p.y) - c.h / 2 * k)
+			local d = math.sqrt(dx * dx + dy * dy) / k
+			if d < 34 and (not near or d < near) then best, near = name, d end
+		end
+	end
+	return best or t.screen_x < w * 0.45 and t.screen_y < h * 0.7 and "steer" or "none"
+end
+local function thumbs(self, action)
+	local now, thumb = {}, {}
+	local w, h = window.get_size()
+	local k = math.min(w / 1280, h / 720)
+	for _, t in ipairs(action.touch or {}) do
+		if not t.released then
+			local on = self.fingers[t.id]
+			if t.pressed or not on then
+				on = control_at(self, t)
+				if on == "kick_left" or on == "kick_right" or on == "pause" then hud.clicks[#hud.clicks + 1] = { on } end
+			end
+			now[t.id] = on
+			if on == "steer" then thumb.steer = math.max(-1, math.min(1, (t.screen_x - gui.get_screen_position(self.thumbs.steer.n).x) / (125 * k)))
+			else thumb[on] = true end
+		end
+	end
+	self.fingers, hud.thumb = now, thumb
+end
+
 function on_input(self, id, action)
-	if id ~= hash("touch") or not action.pressed then return end
+	if id == hash("touch_multi") then
+		if not hud.touch then hud.touch = true end
+		if hud.screen == "race" then thumbs(self, action) else self.fingers, hud.thumb = {}, {} end
+		return
+	end
+	if id ~= hash("touch") or not action.pressed or hud.screen == "race" then return end
 	for _, h in ipairs(self.hot) do
 		if h.screen == hud.screen and gui.is_enabled(h.node, true) and gui.pick_node(h.node, action.x, action.y) then
 			hud.clicks[#hud.clicks + 1] = { h.what, h.n }

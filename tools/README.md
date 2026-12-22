@@ -49,6 +49,7 @@ unzip it into `third_party/indian-street-sampler/`.
 - `data/tracks.lua`: each route's bends and difficulty. What stands beside them: `sim/layout.lua` (kerbside), `render/street.lua` (buildings, sea).
 - `net/`: races with friends. `online.lua` keeps our race in step with the server's, `link.lua` is the connection; `sim/wire.lua` is what's sent.
 - `render/`: the street, materials, effects and render script.
+- Phones: the thumb controls and tap letters are in `hud.gui_script`; `main/page.html` is the web page around the game.
 - `main/`: `game.script` runs the race and draws it, `hud.gui_script` is everything on screen, `shared.lua` links them.
 
 ## Testing
