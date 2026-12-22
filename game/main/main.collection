@@ -18,6 +18,10 @@ embedded_instances {
   "embedded_components {\n  id: \"fx_smoke\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/smoke.go\\\"\\n\"\n}\n"
   "embedded_components {\n  id: \"fx_fruit\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fx/fruit.go\\\"\\n\"\n}\n"
 }
+instances {
+  id: "audio"
+  prototype: "/render/audio.go"
+}
 embedded_instances {
   id: "sky"
   data: "components {\n  id: \"model\"\n  component: \"/assets/gen/sky.model\"\n}\n"

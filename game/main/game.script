@@ -1,7 +1,7 @@
 -- Runs the race: feeds input to sim/sim.lua and draws whatever it says is happening.
 -- Nothing here decides the outcome of a race; that keeps multiplayer possible.
 local road, sim, rules, tracks = require "sim.road", require "sim.sim", require "sim.rules", require "data.tracks"
-local street, catalog, hud = require "render.street", require "data.catalog", require "main.shared"
+local street, catalog, hud, audio = require "render.street", require "data.catalog", require "main.shared", require "render.audio"
 
 local PAINTS = {}
 for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
@@ -79,6 +79,8 @@ local function new_race(self)
 	self.used_auto = self.auto
 end
 
+local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted }) end
+
 function init(self)
 	msg.post(".", "acquire_input_focus")
 	math.randomseed(os.time())
@@ -91,7 +93,9 @@ function init(self)
 		self.from = tonumber(html5.run("(location.search.match(/start=(\\d+)/)||[0,0])[1]")) or 0
 		self.fixed_seed = tonumber(html5.run("(location.search.match(/seed=(\\d+)/)||[0,''])[1]"))
 	end
-	self.wallet = tonumber(sys.load(SAVE).wallet) or 0
+	local saved = sys.load(SAVE)
+	self.wallet = tonumber(saved.wallet) or 0
+	audio.mute(saved.muted == true)
 	self.track = road.new(tracks[ROUTE])
 	new_race(self)
 	hud.screen = self.auto and "race" or "menu"
@@ -140,7 +144,7 @@ local function react(self, e)
 			-- Races the autopilot drove, or test starts part-way, don't count
 			if not self.used_auto and self.from == 0 then
 				self.wallet = math.max(0, self.wallet + pay.net)
-				sys.save(SAVE, { wallet = self.wallet })
+				save(self)
 			end
 		end
 		pay.wallet, pay.time, pay.rows = self.wallet, me.finish_t, {}
@@ -237,6 +241,7 @@ function update(self, dt)
 			i.kick = nil
 			for _, e in ipairs(st.events) do
 				react(self, e)
+				audio.event(st, me, e)
 				if html5 and self.auto then html5.run(string.format("(window.tukEvents = window.tukEvents || []).push(['%s',%d,%d])", e.kind, e.id or 0, e.by or 0)) end
 			end
 			self.acc = self.acc - sim.STEP
@@ -263,10 +268,11 @@ function update(self, dt)
 	end
 	for id, c in pairs(self.cars) do if not seen[id] then unmake(c); self.cars[id] = nil end end
 	draw_camera(self, me, ahead, dt)
+	audio.update(st, me, hud.screen, dt)
 
 	-- For the display
 	hud.speed, hud.time, hud.damage, hud.auto, hud.count, hud.phase = me.v * 3.6, st.t, math.min(100, me.damage), self.auto, st.count, st.phase
-	hud.bend, hud.length, hud.wallet, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, tracks[ROUTE].name
+	hud.bend, hud.length, hud.wallet, hud.muted, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, audio.muted, tracks[ROUTE].name
 	hud.pos, hud.field, hud.out, hud.done = sim.position(st, me), #st.tuks, me.wrecked, me.finished
 	hud.dots = {}
 	for n, r in ipairs(st.tuks) do hud.dots[n] = { at = clamp(r.s / st.finish, 0, 1), paint = PAINTS[n], out = r.wrecked } end
@@ -302,8 +308,10 @@ function on_input(self, id, action)
 	elseif not action.pressed then return
 	elseif id == hash("kick_left") then self.input.kick = -1
 	elseif id == hash("kick_right") then self.input.kick = 1
+	elseif id == hash("mute") then audio.mute(not audio.muted); save(self)
 	elseif id == hash("auto") then self.auto = not self.auto; self.used_auto = true
 	elseif id == hash("ok") then
+		audio.play("click")
 		if hud.screen == "menu" or hud.screen == "pause" then hud.screen = "race"
 		elseif hud.screen == "results" then new_race(self); hud.screen = "race" end
 	elseif id == hash("pause") then

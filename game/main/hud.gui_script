@@ -130,7 +130,7 @@ function update(self, dt)
 		local m = hud.screen == "menu"
 		gui.set_text(self.m1, m and "TUK TUK RUSH" or "PAUSED")
 		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
-		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot" .. (m and "\n\nWallet  Rs " .. (hud.wallet or 0) or ""))
+		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot      M  sound " .. (hud.muted and "off" or "on") .. (m and "\n\nWallet  Rs " .. (hud.wallet or 0) or ""))
 		gui.set_text(self.m4, math.floor(self.t * 2) % 2 == 0 and (m and "SPACE  to race" or "SPACE  to carry on") or "")
 	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
 		self.shown = hud.result

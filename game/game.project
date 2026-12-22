@@ -50,3 +50,6 @@ package = com.chandikart.tuktukrush
 
 [script]
 shared_state = 1
+
+[sound]
+max_component_count = 64

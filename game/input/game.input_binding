@@ -16,5 +16,6 @@ key_trigger { input: KEY_P action: "pause" }
 key_trigger { input: KEY_ESC action: "pause" }
 key_trigger { input: KEY_R action: "restart" }
 key_trigger { input: KEY_T action: "auto" }
+key_trigger { input: KEY_M action: "mute" }
 mouse_trigger { input: MOUSE_BUTTON_1 action: "touch" }
 touch_trigger { input: TOUCH_MULTI action: "touch_multi" }
