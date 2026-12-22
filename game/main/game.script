@@ -9,6 +9,11 @@ local PAINTS = {}
 for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
 	PAINTS[i] = vmath.vector4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, 1)
 end
+-- Shirts, chosen to stand out from each racer's tuk
+local SHIRTS = {}
+for i, c in ipairs({ "f4efe2", "e58a1f", "f0d9b0", "3a6ea8", "f2c94c", "f4efe2", "c0392b", "2f8f6b" }) do
+	SHIRTS[i] = vmath.vector4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, 1)
+end
 local YELLOW, RED, WHITE, GREEN = vmath.vector4(0.96, 0.77, 0.27, 1), vmath.vector4(1, 0.42, 0.36, 1), vmath.vector4(1), vmath.vector4(0.45, 0.9, 0.45, 1)
 local FOV = 0.925                       -- 53 degrees, as in the web version
 local STREETS = { galle = require "data.street_galle", marine = require "data.street_marine", pettah = require "data.street_pettah" }   -- named in full, or Defold leaves the file out of the build
@@ -33,6 +38,7 @@ end
 local function unmake(o)
 	go.delete(o.id); go.delete(o.shadow)
 	if o.leg then go.delete(o.leg) end
+	if o.driver then go.delete(o.driver) end
 	for _, m in ipairs(o.mods or {}) do go.delete(m) end
 	if o.smoke then go.delete(o.smoke) end
 end
@@ -112,6 +118,10 @@ local function new_race(self, m)
 	for i in ipairs(self.state.tuks) do
 		local o = make(i == slot and "tuk_player" or "tuk", 1.5, 2.6)
 		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
+		o.driver = street.spawn("driver_" .. (i - 1) % 4 + 1)
+		go.set(msg.url(nil, o.driver, "model"), "paint", SHIRTS[i])
+		go.set_parent(o.driver, o.id)
+		go.set_position(vmath.vector3(0, -0.08, 0), o.driver)
 		self.tuks[i] = o
 	end
 	fit(self)
@@ -124,6 +134,7 @@ end
 -- In the garage only your own tuk is on show
 local function others(self, on)
 	for i, o in ipairs(self.tuks) do if o ~= self.tuks[self.me.id] then
+		msg.post(msg.url(nil, o.driver, "model"), on and "enable" or "disable")
 		msg.post(msg.url(nil, o.id, "model"), on and "enable" or "disable"); msg.post(msg.url(nil, o.shadow, "model"), on and "enable" or "disable")
 	end end
 end
@@ -172,6 +183,11 @@ function init(self)
 	self.tester = self.auto
 	-- Phones and tablets start with the thumb controls
 	hud.touch = html5 ~= nil and html5.run("matchMedia('(pointer: coarse)').matches") == "true"
+	-- Real shadows: finer on computers. If the device can't keep up they step down, then go (see the end of update).
+	self.shadows = hud.touch and 1024 or 2048
+	if html5 and html5.run("/[?&]noshadows/.test(location.search)") == "true" then self.shadows = 0 end
+	msg.post("@render:", "shadows", { size = self.shadows })
+	self.slow = 0
 	-- Opened from a friend's link
 	local room = link.asked_room()
 	if room ~= "" then lobby.open(); hud.online.code = room; hud.screen = "online" end
@@ -265,7 +281,13 @@ local function draw_tuk(self, n, r, o, ahead, dt)
 	local pos, body = place(self, o, s, x, y, -r.psi - (r.op or 0) - self.lean[n] * 0.07, roll, edge, 1.2)
 	-- Blink while protected after a crash
 	local hide = r.safe_t > 0 and not r.finished and math.floor(self.t * 12) % 2 == 1
-	if hide ~= (o.hidden or false) then o.hidden = hide; msg.post(msg.url(nil, o.id, "model"), hide and "disable" or "enable") end
+	if hide ~= (o.hidden or false) then o.hidden = hide
+		local list = { o.id, o.driver }
+		for _, m in ipairs(o.mods or {}) do list[#list + 1] = m end
+		for _, id in ipairs(list) do msg.post(msg.url(nil, id, "model"), hide and "disable" or "enable") end
+	end
+	-- The driver leans into bends a little more than the tuk, and rocks when hit
+	go.set_rotation(vmath.quat_rotation_z(self.lean[n] * 0.12 + math.sin(self.t * 26) * r.wobble * 0.25), o.driver)
 	-- The driver's leg swings out of the open side
 	if r.kick_t > 0 then
 		if o.leg and o.leg_side ~= r.kick_side then go.delete(o.leg); o.leg = nil end
@@ -402,7 +424,7 @@ function update(self, dt)
 		local gap = r.s - me.s
 		if r ~= me and gap > 1.5 and gap < 45 and not r.wrecked then
 			local p, d = above(self, r, 2.25)
-			if p then hud.tags[#hud.tags + 1] = { p = p, name = r.name, friend = r.human, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
+			if p then hud.tags[#hud.tags + 1] = { id = n, p = p, name = r.name, friend = r.human, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
 		end
 	end
 	for _, p in ipairs(hud.popups) do if not p.at then p.at = above(self, p.r, 2.7) or vmath.vector3(0) end end
@@ -412,9 +434,16 @@ function update(self, dt)
 	self.frames, self.since, self.worst = self.frames + 1, self.since + dt, math.max(self.worst, dt)
 	if self.since >= 1 then
 		hud.fps = self.frames / self.since
-		local line = string.format("{\"fps\":%.0f,\"worst_ms\":%.0f,\"t\":%.0f,\"s\":%.0f,\"x\":%.1f,\"kmh\":%.0f,\"damage\":%.0f,\"pos\":%d,\"kos\":%d,\"out\":%s,\"phase\":\"%s\",\"traffic\":%d,\"things\":%d,\"lua_kb\":%.0f}",
-			hud.fps, self.worst * 1000, st.t, me.s, me.x, me.v * 3.6, me.damage, hud.pos, me.kos, tostring(me.wrecked or false), st.phase, #st.traffic, #self.world.things, collectgarbage("count"))
+		local line = string.format("{\"fps\":%.0f,\"worst_ms\":%.0f,\"t\":%.0f,\"s\":%.0f,\"x\":%.1f,\"kmh\":%.0f,\"damage\":%.0f,\"pos\":%d,\"kos\":%d,\"out\":%s,\"phase\":\"%s\",\"traffic\":%d,\"things\":%d,\"shadows\":%d,\"lua_kb\":%.0f}",
+			hud.fps, self.worst * 1000, st.t, me.s, me.x, me.v * 3.6, me.damage, hud.pos, me.kos, tostring(me.wrecked or false), st.phase, #st.traffic, #self.world.things, self.shadows, collectgarbage("count"))
 		if html5 then html5.run("(window.tukLog = window.tukLog || []).push(" .. line .. ")") else print("STAT " .. line) end
+		if self.shadows > 0 and hud.screen == "race" and st.phase == "race" and st.t > 2 then
+			self.slow = hud.fps < 42 and self.slow + 1 or 0
+			if self.slow >= 4 then
+				self.shadows, self.slow = self.shadows > 1024 and 1024 or 0, 0
+				msg.post("@render:", "shadows", { size = self.shadows })
+			end
+		end
 		self.frames, self.since, self.worst = 0, 0, 0
 	end
 end

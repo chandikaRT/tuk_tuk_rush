@@ -25,6 +25,10 @@ Everything in `game/assets/gen`, `game/data/catalog.lua` and `game/data/street_*
    save a picture of them all (`zz_sheet.png`; delete it afterwards).
 4. `node tools/export/gen-defold.mjs`
 
+## Menu shapes, upgrades you can see and drivers
+
+Open <http://127.0.0.1:5174/?export=garage> with the export server running, then `node tools/export/gen-defold.mjs`.
+
 ## Cover picture
 
 `promo/cover.png` is staged in `tools/export/cover.js` from the game's models. With the export server running, open
@@ -54,6 +58,8 @@ unzip it into `third_party/indian-street-sampler/`.
 - `data/tracks.lua`: each route's bends and difficulty. What stands beside them: `sim/layout.lua` (kerbside), `render/street.lua` (buildings, sea).
 - `net/`: races with friends. `online.lua` keeps our race in step with the server's, `link.lua` is the connection; `sim/wire.lua` is what's sent.
 - `render/`: the street, materials, effects and render script.
+- Shadows: `render/tuk.render_script` draws the street from the sun first, `render/materials/shadow.glsl` uses that picture. The sun's
+  direction is in both `materials/light.glsl` and the render script. `game.script` steps them down when the frame rate stays under 42; `?noshadows` turns them off.
 - Phones: the thumb controls and tap letters are in `hud.gui_script`; `main/page.html` is the web page around the game.
 - `main/`: `game.script` runs the race and draws it, `hud.gui_script` is everything on screen, `shared.lua` links them.
 

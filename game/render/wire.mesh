@@ -1,0 +1,5 @@
+material: "/render/materials/wire.material"
+vertices: "/render/chunk.buffer"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"
+normal_stream: "normal"

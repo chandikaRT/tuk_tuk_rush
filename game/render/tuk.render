@@ -1,1 +1,5 @@
 script: "/render/tuk.render_script"
+render_resources {
+  name: "shadow_cast"
+  path: "/render/materials/shadow_cast.material"
+}

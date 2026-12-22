@@ -4,6 +4,7 @@ function init(self)
 	self.solid = render.predicate({ "model" })
 	self.cutout = render.predicate({ "cutout" })
 	self.street = render.predicate({ "street" })
+	self.wire = render.predicate({ "wire" })
 	self.shadow = render.predicate({ "shadow" })
 	self.particle = render.predicate({ "particle" })
 	self.gui = render.predicate({ "gui" })
@@ -11,17 +12,61 @@ function init(self)
 	local function c(k) return sys.get_config_number("render.clear_color_" .. k, 0) end
 	self.clear = { [graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(c("red"), c("green"), c("blue"), 1), [graphics.BUFFER_TYPE_DEPTH_BIT] = 1, [graphics.BUFFER_TYPE_STENCIL_BIT] = 0 }
 	self.identity = vmath.matrix4()
+	self.lit, self.faint = render.constant_buffer(), render.constant_buffer()
+	self.faint.soft = vmath.vector4(0.24, 0, 0, 0)
+end
+
+-- ----- Shadows: a picture of the street from the sun, holding how far it sees -----
+local SUN = vmath.vector3(-0.22, 0.86, 0.46)        -- as in materials/light.glsl
+local REACH, DEPTH = 34, 150                           -- metres covered each way, and towards the sun
+local function set_shadows(self, size)
+	if self.sun_target then render.delete_render_target(self.sun_target); self.sun_target = nil end
+	self.sun_size = size
+	if size <= 0 then return end
+	local edge = { width = size, height = size, min_filter = graphics.TEXTURE_FILTER_NEAREST, mag_filter = graphics.TEXTURE_FILTER_NEAREST, u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE, v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE }
+	local colour, depth = { format = graphics.TEXTURE_FORMAT_RGBA }, { format = graphics.TEXTURE_FORMAT_DEPTH }
+	for k, v in pairs(edge) do colour[k], depth[k] = v, v end
+	self.sun_target = render.render_target({ [graphics.BUFFER_TYPE_COLOR0_BIT] = colour, [graphics.BUFFER_TYPE_DEPTH_BIT] = depth })
+	self.look = vmath.matrix4_look_at(vmath.vector3(0), -SUN, vmath.vector3(0, 0, -1))
+end
+local function draw_shadows(self, cam)
+	-- Aim at the road ahead of the camera, in whole texels so the edges don't crawl
+	local inv = vmath.inv(camera.get_view(cam))
+	local ahead = vmath.vector3(-inv.m02, 0, -inv.m22)
+	local c = self.look * (vmath.vector4(inv.m03, 0, inv.m23, 1) + vmath.normalize(vmath.vector4(ahead.x, 0, ahead.z, 0)) * (REACH - 7))
+	local t = REACH * 2 / self.sun_size
+	local view = vmath.matrix4_translation(vmath.vector3(-math.floor(c.x / t) * t, -math.floor(c.y / t) * t, -c.z - DEPTH / 2)) * self.look
+	local proj = vmath.matrix4_orthographic(-REACH, REACH, -REACH, REACH, 1, DEPTH)
+	render.set_render_target(self.sun_target)
+	render.set_viewport(0, 0, self.sun_size, self.sun_size)
+	render.set_depth_mask(true)
+	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(1), [graphics.BUFFER_TYPE_DEPTH_BIT] = 1 })
+	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
+	render.disable_state(graphics.STATE_BLEND)
+	render.enable_state(graphics.STATE_CULL_FACE)
+	render.set_camera()
+	render.set_view(view); render.set_projection(proj)
+	render.enable_material("shadow_cast")
+	local options = { frustum = proj * view }
+	render.draw(self.solid, options)
+	render.draw(self.cutout, options)
+	render.disable_material()
+	render.set_render_target(render.RENDER_TARGET_DEFAULT)
+	self.lit.mtx_light = proj * view
+	self.lit.shade = vmath.vector4(0.82, 1 / self.sun_size, 0.0009, 0)
 end
 
 function update(self)
 	local w, h = render.get_window_width(), render.get_window_height()
 	if w <= 0 or h <= 0 then return end
+	local cams = camera.get_cameras()
+	if self.sun_target and #cams > 0 then draw_shadows(self, cams[#cams]) end
 	render.set_depth_mask(true)
 	render.set_stencil_mask(0xff)
 	render.clear(self.clear)
 	render.set_viewport(0, 0, w, h)
 
-	local cams = camera.get_cameras()
 	if #cams > 0 then
 		render.set_camera(cams[#cams], { use_frustum = true })
 		render.set_depth_mask(true)
@@ -29,9 +74,12 @@ function update(self)
 		render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
 		render.enable_state(graphics.STATE_CULL_FACE)
 		-- Near things first, then the road, then the sky: pixels already covered are skipped
-		render.draw(self.solid)
-		render.draw(self.cutout)
-		render.draw(self.street)
+		local options = {}
+		if self.sun_target then render.enable_texture("tex_shadow", self.sun_target, graphics.BUFFER_TYPE_COLOR0_BIT); options = { constants = self.lit } end
+		render.draw(self.solid, options)
+		render.draw(self.cutout, options)
+		render.draw(self.street, options)
+		if self.sun_target then render.disable_texture("tex_shadow") end
 		-- The sky ignores the camera, so it must not be culled against it
 		render.set_camera()
 		render.disable_state(graphics.STATE_CULL_FACE)
@@ -42,7 +90,10 @@ function update(self)
 		render.set_depth_mask(false)
 		render.enable_state(graphics.STATE_BLEND)
 		render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-		render.draw(self.shadow)
+		render.draw(self.shadow, self.sun_target and { constants = self.faint } or {})
+		render.disable_state(graphics.STATE_CULL_FACE)
+		render.draw(self.wire)
+		render.enable_state(graphics.STATE_CULL_FACE)
 		render.draw(self.particle)
 		render.disable_state(graphics.STATE_CULL_FACE)
 		render.disable_state(graphics.STATE_DEPTH_TEST)
@@ -60,4 +111,6 @@ function update(self)
 	render.disable_state(graphics.STATE_BLEND)
 end
 
-function on_message(self, message_id, message) end
+function on_message(self, message_id, message)
+	if message_id == hash("shadows") then set_shadows(self, message.size) end      -- 2048, 1024 or 0 for none
+end

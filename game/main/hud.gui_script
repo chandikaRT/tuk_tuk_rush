@@ -84,7 +84,7 @@ end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
-	self.t, self.live, self.pages, self.hot, self.caps, self.fingers = 0, {}, {}, {}, {}, {}
+	self.t, self.live, self.pages, self.hot, self.caps, self.fingers, self.lifts = 0, {}, {}, {}, {}, {}, {}
 	self.key_help, self.thumb_help = {}, {}
 
 	-- ----- The race -----
@@ -455,11 +455,29 @@ function update(self, dt)
 		gui.set_position(self.knob, V3((hud.thumb.steer or 0) * 125, 0, 0))
 		local pulse = 1 + math.sin(self.t * 12) * 0.05
 		gui.set_scale(self.kick[-1], V3(pulse, pulse, 1)); gui.set_scale(self.kick[1], V3(pulse, pulse, 1))
+		-- Name tags: the nearest keeps its place, the others move up out of the way (gently, so they don't jump)
+		table.sort(hud.tags, function(a, b) return a.d < b.d end)
+		local ww, wh = window.get_size()
+		local k, lift, taken = math.min(ww / 1280, wh / 720), {}, {}
+		for _, v in ipairs(hud.tags) do
+			local s = math.max(0.45, math.min(1, 14 / v.d))
+			local w, h, y, moved = 116 * s * k, 38 * s * k, v.p.y, true
+			while moved do
+				moved = false
+				for _, q in ipairs(taken) do
+					if math.abs(q.x - v.p.x) < (q.w + w) / 2 and math.abs(q.y - y) < (q.h + h) / 2 - 0.5 then y = q.y + (q.h + h) / 2; moved = true end
+				end
+			end
+			taken[#taken + 1] = { x = v.p.x, y = y, w = w, h = h }
+			local was = self.lifts[v.id] or 0
+			lift[v.id] = was + (y - v.p.y - was) * (1 - math.exp(-14 * dt))
+		end
+		self.lifts = lift
 		for i, t in ipairs(self.tags) do
 			local v = hud.tags[i]
 			gui.set_enabled(t.b, v ~= nil)
 			if v then
-				gui.set_screen_position(t.b, v.p)
+				gui.set_screen_position(t.b, V3(v.p.x, v.p.y + lift[v.id], 0))
 				local s = math.max(0.45, math.min(1, 14 / v.d)); gui.set_scale(t.b, V3(s, s, 1))
 				gui.set_text(t.name, v.name); gui.set_color(t.name, v.friend and YELLOW or WHITE); gui.set_color(t.stripe, v.paint)
 				gui.set_size(t.hp, V3(math.max(1, 100 * v.hp), 5, 0)); gui.set_color(t.hp, health(v.hp))

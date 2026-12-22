@@ -1,4 +1,4 @@
-// Makes the menu's shapes and icons (ui_*.png) and the tuk's visible upgrades (mod_*.glb) for the Defold version.
+// Makes the menu's shapes and icons (ui_*.png), the tuk's visible upgrades (mod_*.glb) and the drivers (driver_*.glb) for the Defold version.
 // Open http://127.0.0.1:5174/?export=garage with the export server running, then run gen-defold.mjs.
 import packer from './pack.js';
 const { THREE, models, buildTuk } = window.tukExport;
@@ -46,6 +46,32 @@ const SHAPES = {
   shade_title: [8, 256, g => { const l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, 'rgba(255,255,255,.75)'); l.addColorStop(0.6, 'rgba(255,255,255,.35)'); l.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = l; g.fillRect(0, 0, 8, 256); }],
   shade_side: [256, 8, g => { const l = g.createLinearGradient(0, 0, 256, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.35, 'rgba(255,255,255,0)'); l.addColorStop(0.55, 'rgba(255,255,255,.75)'); l.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = l; g.fillRect(0, 0, 256, 8); }],
 };
+// ----- Drivers, sitting in the tuk's own space (rear at z = 0, nose at -2.4). Their yellow shirts are painted per racer. -----
+const V = (x, y, z) => new THREE.Vector3(x, y, z), paint = c => new THREE.MeshLambertMaterial({ color: c });
+function limb(g, a, b, r0, r1, c) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, a.distanceTo(b), 7), paint(c)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); }
+function ball(g, p, r, c, s = [1, 1, 1], n = 10) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.75)), paint(c)); m.position.copy(p); m.scale.set(...s); g.add(m); }
+function box(g, p, w, h, d, c, tilt = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), paint(c)); m.position.copy(p); m.rotation.z = tilt; g.add(m); }
+const SHIRT = '#f0b81e', TROUSERS = '#39405a';
+const LOOKS = [
+  { skin: '#8a5a3c', hair: '#1d1512' },
+  { skin: '#7a4d33', hair: '#1a1210', cap: '#e8e4da' },
+  { skin: '#9a6645', hair: '#1d1512', long: true },
+  { skin: '#6f452e', hair: '#8d8a86', moustache: true },
+];
+function driver({ skin, hair, cap, long, moustache }) {
+  const g = new THREE.Group(), hip = V(0, 0.63, -1.18), neck = V(0, 1.11, -1.26), head = V(0, 1.31, -1.29), at = (x, y, z) => head.clone().add(V(x, y, z));
+  limb(g, hip, neck, 0.17, 0.16, SHIRT); ball(g, neck, 0.17, SHIRT, [1.3, 0.6, 0.9]); ball(g, hip, 0.18, TROUSERS, [1.1, 0.8, 1.1]);
+  for (const s of [-1, 1]) { limb(g, V(s * 0.09, 0.62, -1.2), V(s * 0.16, 0.66, -1.6), 0.095, 0.075, TROUSERS); limb(g, V(s * 0.16, 0.66, -1.6), V(s * 0.17, 0.3, -1.72), 0.07, 0.05, TROUSERS); }
+  ball(g, head, 0.135, skin, [0.92, 1.08, 1]); ball(g, at(0, 0.066, 0.036), 0.148, hair, [1, 0.9, 1.02]);
+  if (long) { ball(g, at(0, -0.06, 0.09), 0.12, hair, [1, 1.3, 0.7]); ball(g, at(0, 0.03, 0.17), 0.075, hair); }
+  if (cap) { ball(g, at(0, 0.09, 0.01), 0.15, cap, [1.02, 0.72, 1.04]); box(g, at(0, 0.075, -0.17), 0.18, 0.02, 0.12, cap); }
+  for (const s of [-1, 1]) { ball(g, at(s * 0.05, 0.015, -0.122), 0.024, '#ffffff', [1, 1, 0.6], 6); ball(g, at(s * 0.05, 0.012, -0.135), 0.012, '#111111', [1, 1, 0.6], 6); box(g, at(s * 0.05, 0.055, -0.128), 0.05, 0.012, 0.02, hair, s * 0.3); }
+  if (moustache) box(g, at(0, -0.035, -0.132), 0.09, 0.022, 0.02, hair);
+  box(g, at(0, -0.062, -0.124), 0.06, 0.014, 0.02, '#4a201a');
+  for (const s of [-1, 1]) { const a = neck.clone().add(V(s * 0.2, -0.03, 0)), h = V(s * 0.22, 0.9, -1.68), e = a.clone().lerp(h, 0.5).add(V(s * 0.07, -0.1, 0)); limb(g, a, e, 0.058, 0.05, SHIRT); limb(g, e, h, 0.044, 0.036, skin); }
+  return g;
+}
+
 const report = window.garageReport = { done: false, models: [] };
 async function run() {
   for (const [name, [w, h, draw]] of Object.entries(SHAPES)) { const c = canvas(w, h), g = c.getContext('2d'); g.fillStyle = g.strokeStyle = '#fff'; draw(g); await save(`ui_${name}.png`, await png(c)); }
@@ -59,6 +85,9 @@ async function run() {
   }
   await save('mods.png', await png(atlas.pack()));
   for (const j of jobs) { const g = glb(j.corners, atlas); await save(j.name + '.glb', g.bytes); report.models.push({ name: j.name, atlas: 'mods', cutout: false, type: 'part', kind: 'mod', tris: g.tris, lo: g.lo, hi: g.hi }); }
+  const people = new Atlas('drivers', 128), crew = LOOKS.map((l, i) => ({ name: `driver_${i + 1}`, ...collect(driver(l), people) }));
+  await save('drivers.png', await png(people.pack()));
+  for (const j of crew) { const g = glb(j.corners, people); await save(j.name + '.glb', g.bytes); report.models.push({ name: j.name, atlas: 'drivers', cutout: false, type: 'tuk', tris: g.tris, lo: g.lo, hi: g.hi }); }
   await save('garage.json', JSON.stringify(report, null, 1));
   report.done = true;
 }

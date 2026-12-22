@@ -70,6 +70,38 @@ local function build_chunk(track, index, strips)
 	return buf
 end
 
+-- Wires from one pole to the next (three, sagging), and now and then one across the road. Poles are { s, x }.
+local TOP, SEGMENTS = 8.1, 9
+local function build_wires(track, from, to, across)
+	local lines = {}
+	local function point(s, x) local wx, wz = road.to_world(track, s, x); return wx, wz end
+	for _, dx in ipairs({ -0.8, 0, 0.8 }) do
+		local x1, z1 = point(from.s, from.x + dx); local x2, z2 = point(to.s, to.x + dx)
+		lines[#lines + 1] = { x1, z1, x2, z2, 0.55 + abs(dx) * 0.1 }
+	end
+	if across then local x1, z1 = point(from.s, from.x); local x2, z2 = point(from.s + 3, -from.x); lines[4] = { x1, z1, x2, z2, 1.1 } end
+	local buf = buffer.create(#lines * SEGMENTS * 6, {
+		{ name = POS, type = buffer.VALUE_TYPE_FLOAT32, count = 3 }, { name = NOR, type = buffer.VALUE_TYPE_FLOAT32, count = 3 }, { name = UV, type = buffer.VALUE_TYPE_FLOAT32, count = 2 } })
+	local p, q, t = buffer.get_stream(buf, POS), buffer.get_stream(buf, NOR), buffer.get_stream(buf, UV)
+	local i, lo, hi = 0, { 1e9, TOP - 2, 1e9 }, { -1e9, TOP + 0.2, -1e9 }
+	for _, l in ipairs(lines) do
+		local function at(k) local f = k / SEGMENTS; return l[1] + (l[3] - l[1]) * f, TOP - l[5] * 4 * f * (1 - f), l[2] + (l[4] - l[2]) * f end
+		local function put(k, edge)
+			local x, y, z = at(k)
+			local ax, ay, az = at(k - 0.5); local bx, by, bz = at(k + 0.5)
+			local a, b = i * 3, i * 2
+			p[a + 1], p[a + 2], p[a + 3] = x, y, z
+			q[a + 1], q[a + 2], q[a + 3] = bx - ax, by - ay, bz - az
+			t[b + 1], t[b + 2] = edge, 0
+			lo[1], lo[3], hi[1], hi[3] = min(lo[1], x), min(lo[3], z), max(hi[1], x), max(hi[3], z)
+			i = i + 1
+		end
+		for k = 0, SEGMENTS - 1 do put(k, -1); put(k, 1); put(k + 1, 1); put(k, -1); put(k + 1, 1); put(k + 1, -1) end
+	end
+	buffer.set_metadata(buf, AABB, { lo[1], lo[2], lo[3], hi[1], hi[2], hi[3] }, buffer.VALUE_TYPE_FLOAT32)
+	return buf
+end
+
 -- A model placed at (s, x) facing along the road; flip turns it round
 function M.place(track, s, x, y, flip)
 	local wx, wz, h = road.to_world(track, s, x)
@@ -95,7 +127,7 @@ end
 function M.new(track, profile, layout, from)
 	local route = track.scenery
 	load_route(route)
-	local w = { route = route, look = ROUTES[route], buildings = {}, track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
+	local w = { wires = {}, route = route, look = ROUTES[route], buildings = {}, track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
 		building = { [-1] = from - 40, [1] = from - 40 }, next_hazard = 1, next_prop = 1, decor = 150, seed = 4711, last = { [-1] = "", [1] = "" } }
 	w.thing = function(name, s, x, y, len)
 		local t = { id = spawn(name, M.place(track, s, x, y)), s = s + (len or 0) / 2 }
@@ -114,6 +146,7 @@ end
 function M.delete(w)
 	for _, t in ipairs(w.things) do go.delete(t.id) end
 	for _, f in ipairs(w.flying) do go.delete(f.id) end
+	for _, l in ipairs(w.wires) do go.delete(l.id); resource.release(l.res) end
 	for _, c in pairs(w.chunks) do for _, p in ipairs(c) do go.delete(p.id); resource.release(p.res) end end
 	if w.sea then go.delete(w.sea) end
 end
@@ -270,6 +303,16 @@ function M.update(w, s, dt)
 				found = {}
 				for _, c in ipairs(catalog.prop) do if c.kind == p.kind and c.side == p.side then found[#found + 1] = c.name end end
 			end
+			if p.kind == "pole" then
+				local to
+				for k = i + 1, #ps do if ps[k].kind == "pole" and ps[k].side == p.side then to = ps[k]; break end end
+				if to then
+					made = made + 1
+					local l = { s = to.s, res = resource.create_buffer("/street_chunk_" .. made .. ".bufferc", { buffer = build_wires(track, p, to, p.look < 0.3 and not w.look.sea) }), id = factory.create("/game#wire") }
+					go.set(msg.url(nil, l.id, "mesh"), "vertices", l.res)
+					w.wires[#w.wires + 1] = l
+				end
+			end
 			w.prop[i] = w.thing(found[floor(p.look * #found) + 1], p.s, p.x, 0.15)
 		end
 		w.next_prop = i + 1
@@ -278,6 +321,7 @@ function M.update(w, s, dt)
 		w.thing("banner_" .. floor(rnd(w) * 4), w.decor, 0); w.decor = w.decor + 200 + rnd(w) * 100
 	end
 	w.warm = true
+	for i = #w.wires, 1, -1 do local l = w.wires[i]; if l.s < s - BEHIND then go.delete(l.id); resource.release(l.res); table.remove(w.wires, i) end end
 	for i = #w.things, 1, -1 do
 		local t = w.things[i]
 		if t.s < s - BEHIND and not t.keep then go.delete(t.id); t.deleted = true; table.remove(w.things, i) end

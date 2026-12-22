@@ -2,10 +2,7 @@
 // Values are linear light, already divided by pi as three.js does.
 #ifndef TUK_LIGHT
 #define TUK_LIGHT
-vec3 tuk_light(vec3 n)
-{
-    vec3 hemi = mix(vec3(0.129, 0.099, 0.068), vec3(0.509, 0.444, 0.343), n.y * 0.5 + 0.5);
-    float sun = max(dot(n, vec3(-0.518, 0.829, 0.207)), 0.0);
-    return hemi + sun * vec3(0.700, 0.486, 0.247);
-}
+// From the sky and the ground, which reaches everywhere, and from the sun, which shadows keep out
+vec3 tuk_sky(vec3 n) { return mix(vec3(0.150, 0.116, 0.084), vec3(0.560, 0.494, 0.392), n.y * 0.5 + 0.5); }
+vec3 tuk_sun(vec3 n) { return max(dot(n, vec3(-0.22, 0.86, 0.46)), 0.0) * vec3(0.780, 0.550, 0.290); }
 #endif

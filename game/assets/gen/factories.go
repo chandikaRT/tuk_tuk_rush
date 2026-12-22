@@ -844,6 +844,26 @@ embedded_components {
   data: "prototype: \"/assets/gen/mod_bar2.go\"\n"
 }
 embedded_components {
+  id: "driver_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/driver_1.go\"\n"
+}
+embedded_components {
+  id: "driver_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/driver_2.go\"\n"
+}
+embedded_components {
+  id: "driver_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/driver_3.go\"\n"
+}
+embedded_components {
+  id: "driver_4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/driver_4.go\"\n"
+}
+embedded_components {
   id: "shadow"
   type: "factory"
   data: "prototype: \"/assets/gen/shadow.go\"\n"

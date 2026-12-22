@@ -6,13 +6,19 @@ in highp vec2 texcoord0;
 in highp mat4 mtx_world;       // per-instance: many copies of a model draw in one go
 out highp vec2 var_uv;
 out mediump vec3 var_light;
+out mediump vec3 var_sun;
+out highp vec3 var_shadow;
 out mediump float var_fog;
-uniform vs_uniforms { highp mat4 mtx_view; highp mat4 mtx_proj; };
+uniform vs_uniforms { highp mat4 mtx_view; highp mat4 mtx_proj; highp mat4 mtx_light; };
 void main()
 {
-    vec4 p = mtx_view * (mtx_world * vec4(position.xyz, 1.0));
+    vec4 at = mtx_world * vec4(position.xyz, 1.0);
+    vec4 p = mtx_view * at;
     var_uv = texcoord0;
-    var_light = tuk_light(normalize(mat3(mtx_world) * normal));
+    vec3 n = normalize(mat3(mtx_world) * normal);
+    var_light = tuk_sky(n);
+    var_sun = tuk_sun(n);
+    var_shadow = (mtx_light * vec4(at.xyz + n * 0.05, 1.0)).xyz;
     var_fog = clamp((-p.z - 70.0) / 105.0, 0.0, 1.0);
     gl_Position = mtx_proj * p;
 }

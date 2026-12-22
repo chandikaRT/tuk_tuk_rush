@@ -1,0 +1,20 @@
+#version 140
+// Overhead wires: each is a ribbon that always faces the camera. Far away it stays about a pixel wide and fades
+// instead, which keeps thin wires from flickering.
+in highp vec4 position;
+in highp vec3 normal;          // which way the wire runs
+in highp vec2 texcoord0;       // x: -1 or 1, the ribbon's two edges
+out mediump float var_alpha;
+out mediump float var_edge;
+uniform vs_uniforms { highp mat4 mtx_view; highp mat4 mtx_proj; highp mat4 mtx_world; };
+void main()
+{
+    vec4 p = mtx_view * (mtx_world * vec4(position.xyz, 1.0));
+    vec3 along = mat3(mtx_view) * (mat3(mtx_world) * normal);
+    vec3 side = normalize(cross(along, p.xyz) + vec3(0.0, 1e-5, 0.0));
+    float thin = 0.022, seen = max(thin, -p.z * 0.0011);           // half width in metres
+    p.xyz += side * texcoord0.x * seen;
+    var_edge = texcoord0.x;
+    var_alpha = clamp(thin / seen, 0.25, 1.0) * (1.0 - clamp((-p.z - 45.0) / 85.0, 0.0, 1.0));
+    gl_Position = mtx_proj * p;
+}
