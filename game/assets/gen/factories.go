@@ -384,71 +384,6 @@ embedded_components {
   data: "prototype: \"/assets/gen/leg_r.go\"\n"
 }
 embedded_components {
-  id: "bus_0"
-  type: "factory"
-  data: "prototype: \"/assets/gen/bus_0.go\"\n"
-}
-embedded_components {
-  id: "bus_1"
-  type: "factory"
-  data: "prototype: \"/assets/gen/bus_1.go\"\n"
-}
-embedded_components {
-  id: "bus_2"
-  type: "factory"
-  data: "prototype: \"/assets/gen/bus_2.go\"\n"
-}
-embedded_components {
-  id: "bus_3"
-  type: "factory"
-  data: "prototype: \"/assets/gen/bus_3.go\"\n"
-}
-embedded_components {
-  id: "van_0"
-  type: "factory"
-  data: "prototype: \"/assets/gen/van_0.go\"\n"
-}
-embedded_components {
-  id: "van_2"
-  type: "factory"
-  data: "prototype: \"/assets/gen/van_2.go\"\n"
-}
-embedded_components {
-  id: "van_3"
-  type: "factory"
-  data: "prototype: \"/assets/gen/van_3.go\"\n"
-}
-embedded_components {
-  id: "car_0"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_0.go\"\n"
-}
-embedded_components {
-  id: "car_1"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_1.go\"\n"
-}
-embedded_components {
-  id: "car_2"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_2.go\"\n"
-}
-embedded_components {
-  id: "car_3"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_3.go\"\n"
-}
-embedded_components {
-  id: "car_4"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_4.go\"\n"
-}
-embedded_components {
-  id: "car_5"
-  type: "factory"
-  data: "prototype: \"/assets/gen/car_5.go\"\n"
-}
-embedded_components {
   id: "tuk"
   type: "factory"
   data: "prototype: \"/assets/gen/tuk.go\"\n"
@@ -457,6 +392,116 @@ embedded_components {
   id: "tuk_player"
   type: "factory"
   data: "prototype: \"/assets/gen/tuk_player.go\"\n"
+}
+embedded_components {
+  id: "t_bus_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bus_0.go\"\n"
+}
+embedded_components {
+  id: "t_bus_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bus_1.go\"\n"
+}
+embedded_components {
+  id: "t_bus_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bus_2.go\"\n"
+}
+embedded_components {
+  id: "t_van_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_van_0.go\"\n"
+}
+embedded_components {
+  id: "t_van_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_van_1.go\"\n"
+}
+embedded_components {
+  id: "t_van_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_van_2.go\"\n"
+}
+embedded_components {
+  id: "t_car_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_0.go\"\n"
+}
+embedded_components {
+  id: "t_car_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_1.go\"\n"
+}
+embedded_components {
+  id: "t_car_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_2.go\"\n"
+}
+embedded_components {
+  id: "t_car_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_3.go\"\n"
+}
+embedded_components {
+  id: "t_car_4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_4.go\"\n"
+}
+embedded_components {
+  id: "t_car_5"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_5.go\"\n"
+}
+embedded_components {
+  id: "t_car_6"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_6.go\"\n"
+}
+embedded_components {
+  id: "t_car_7"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_car_7.go\"\n"
+}
+embedded_components {
+  id: "t_batta_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_batta_0.go\"\n"
+}
+embedded_components {
+  id: "t_batta_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_batta_1.go\"\n"
+}
+embedded_components {
+  id: "t_batta_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_batta_2.go\"\n"
+}
+embedded_components {
+  id: "t_lorry_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_lorry_0.go\"\n"
+}
+embedded_components {
+  id: "t_bike_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bike_0.go\"\n"
+}
+embedded_components {
+  id: "t_bike_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bike_1.go\"\n"
+}
+embedded_components {
+  id: "t_bike_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bike_2.go\"\n"
+}
+embedded_components {
+  id: "t_bike_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/t_bike_3.go\"\n"
 }
 embedded_components {
   id: "shadow"

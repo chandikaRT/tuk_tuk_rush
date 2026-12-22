@@ -18,10 +18,12 @@ return {
 	-- What a tuk can do. Garage upgrades will change these per player.
 	STATS = { top = 24, accel = 9, armour = 1, kick = 1, reach = 2.7, springs = 1, grip = 1 },
 	VEHICLES = {
-		bus = { w = 2.3, d = 11, speed = { 9, 13 } }, van = { w = 1.9, d = 4.8, speed = { 12, 17 } },
-		car = { w = 1.8, d = 4.3, speed = { 12, 18 } }, tuk = { w = 1.5, d = 2.6, speed = { 8, 12 } },
+		bus = { w = 2.3, d = 10.5, speed = { 9, 13 } }, lorry = { w = 2.1, d = 8.4, speed = { 7, 10 } },
+		van = { w = 1.8, d = 4.9, speed = { 12, 17 } }, batta = { w = 1.7, d = 4, speed = { 9, 13 } },
+		car = { w = 1.8, d = 4, speed = { 12, 18 } }, tuk = { w = 1.5, d = 2.6, speed = { 8, 12 } },
+		bike = { w = 0.7, d = 2, speed = { 12, 18 }, weave = 0.45 },   -- wanders this far in its lane and overtakes
 	},
-	TRAFFIC_MIX = { "car", "car", "car", "van", "van", "tuk", "tuk", "bus" },
+	TRAFFIC_MIX = { "car", "car", "car", "van", "van", "tuk", "tuk", "bus", "batta", "lorry", "bike", "bike", "bike" },
 	HAZARDS = { pothole = { w = 1.8, d = 1.4 }, dog = { w = 1.2, d = 0.8 }, barrier = { w = 1.9, d = 0.4 }, bump = { w = 10, d = 0.8 },
 		cone = { w = 0.36, d = 0.36 } },
 	-- Things on the pavement: distance from the road's middle, half size across and along.

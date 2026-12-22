@@ -1,0 +1,10 @@
+mesh: "/assets/gen/t_car_2.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/cutout.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/traffic.png"
+  }
+}

@@ -20,6 +20,7 @@ http.createServer((req, res) => {
     req.on('end', () => { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, name), Buffer.concat(chunks)); res.end('ok'); });
     return;
   }
+  if (url.pathname === '/vehicles.json') { const d = path.join(ROOT, 'assets/vehicles'); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.glb')) : [])); return; }
   const file = path.join(ROOT, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
   if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

@@ -1,0 +1,403 @@
+{
+ "done": false,
+ "models": [
+  {
+   "name": "t_bus_0",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "bus",
+   "tris": 3381,
+   "lo": [
+    -1.19,
+    0.01,
+    -5.25
+   ],
+   "hi": [
+    1.19,
+    3.06,
+    5.25
+   ]
+  },
+  {
+   "name": "t_bus_1",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "bus",
+   "tris": 3381,
+   "lo": [
+    -1.19,
+    0.01,
+    -5.25
+   ],
+   "hi": [
+    1.19,
+    3.06,
+    5.25
+   ]
+  },
+  {
+   "name": "t_bus_2",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "bus",
+   "tris": 3381,
+   "lo": [
+    -1.19,
+    0.01,
+    -5.25
+   ],
+   "hi": [
+    1.19,
+    3.06,
+    5.25
+   ]
+  },
+  {
+   "name": "t_van_0",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "van",
+   "tris": 2229,
+   "lo": [
+    -0.95,
+    0,
+    -2.45
+   ],
+   "hi": [
+    0.95,
+    1.89,
+    2.46
+   ]
+  },
+  {
+   "name": "t_van_1",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "van",
+   "tris": 2229,
+   "lo": [
+    -0.95,
+    0,
+    -2.45
+   ],
+   "hi": [
+    0.95,
+    1.89,
+    2.46
+   ]
+  },
+  {
+   "name": "t_van_2",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "van",
+   "tris": 2229,
+   "lo": [
+    -0.95,
+    0,
+    -2.45
+   ],
+   "hi": [
+    0.95,
+    1.89,
+    2.46
+   ]
+  },
+  {
+   "name": "t_car_0",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 986,
+   "lo": [
+    -0.91,
+    0.01,
+    -2.1
+   ],
+   "hi": [
+    0.91,
+    1.36,
+    2.1
+   ]
+  },
+  {
+   "name": "t_car_1",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 986,
+   "lo": [
+    -0.91,
+    0.01,
+    -2.1
+   ],
+   "hi": [
+    0.91,
+    1.36,
+    2.1
+   ]
+  },
+  {
+   "name": "t_car_2",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 986,
+   "lo": [
+    -0.91,
+    0.01,
+    -2.1
+   ],
+   "hi": [
+    0.91,
+    1.36,
+    2.1
+   ]
+  },
+  {
+   "name": "t_car_3",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 986,
+   "lo": [
+    -0.91,
+    0.01,
+    -2.1
+   ],
+   "hi": [
+    0.91,
+    1.36,
+    2.1
+   ]
+  },
+  {
+   "name": "t_car_4",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 2214,
+   "lo": [
+    -0.97,
+    0,
+    -1.73
+   ],
+   "hi": [
+    0.97,
+    1.48,
+    1.73
+   ]
+  },
+  {
+   "name": "t_car_5",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 2214,
+   "lo": [
+    -0.97,
+    0,
+    -1.73
+   ],
+   "hi": [
+    0.97,
+    1.48,
+    1.73
+   ]
+  },
+  {
+   "name": "t_car_6",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 2214,
+   "lo": [
+    -0.97,
+    0,
+    -1.73
+   ],
+   "hi": [
+    0.97,
+    1.48,
+    1.73
+   ]
+  },
+  {
+   "name": "t_car_7",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "car",
+   "tris": 2214,
+   "lo": [
+    -0.97,
+    0,
+    -1.73
+   ],
+   "hi": [
+    0.97,
+    1.48,
+    1.73
+   ]
+  },
+  {
+   "name": "t_batta_0",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "batta",
+   "tris": 2529,
+   "lo": [
+    -0.87,
+    0,
+    -2
+   ],
+   "hi": [
+    0.87,
+    1.72,
+    2.01
+   ]
+  },
+  {
+   "name": "t_batta_1",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "batta",
+   "tris": 2529,
+   "lo": [
+    -0.87,
+    0,
+    -2
+   ],
+   "hi": [
+    0.87,
+    1.72,
+    2.01
+   ]
+  },
+  {
+   "name": "t_batta_2",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "batta",
+   "tris": 2529,
+   "lo": [
+    -0.87,
+    0,
+    -2
+   ],
+   "hi": [
+    0.87,
+    1.72,
+    2.01
+   ]
+  },
+  {
+   "name": "t_lorry_0",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "lorry",
+   "tris": 4934,
+   "lo": [
+    -1.1,
+    0,
+    -4.2
+   ],
+   "hi": [
+    1.1,
+    2.79,
+    4.21
+   ]
+  },
+  {
+   "name": "t_bike_0",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "bike",
+   "tris": 2510,
+   "lo": [
+    -0.36,
+    0,
+    -0.98
+   ],
+   "hi": [
+    0.36,
+    1.78,
+    0.98
+   ]
+  },
+  {
+   "name": "t_bike_1",
+   "atlas": "traffic",
+   "cutout": true,
+   "type": "vehicle",
+   "kind": "bike",
+   "tris": 3666,
+   "lo": [
+    -0.36,
+    0,
+    -0.98
+   ],
+   "hi": [
+    0.36,
+    1.82,
+    0.98
+   ]
+  },
+  {
+   "name": "t_bike_2",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "bike",
+   "tris": 2716,
+   "lo": [
+    -0.36,
+    0,
+    -1.02
+   ],
+   "hi": [
+    0.36,
+    1.78,
+    1.02
+   ]
+  },
+  {
+   "name": "t_bike_3",
+   "atlas": "traffic",
+   "cutout": false,
+   "type": "vehicle",
+   "kind": "bike",
+   "tris": 2716,
+   "lo": [
+    -0.36,
+    0,
+    -1.02
+   ],
+   "hi": [
+    0.36,
+    1.78,
+    1.02
+   ]
+  }
+ ],
+ "missing": [],
+ "scale": 0.7480520100000001
+}

@@ -1,4 +1,5 @@
 -- The race display: everything on screen that isn't the 3D world. Reads main/shared.lua every frame.
+local credits = require "data.credits"
 local hud = require "main.shared"
 local V3, V4 = vmath.vector3, vmath.vector4
 local DARK, PANEL = V4(0.12, 0.06, 0.10, 0.62), V4(1, 0.97, 0.92, 0.96)
@@ -75,6 +76,15 @@ function init(self)
 	self.m2 = text(0, 95, "", 0.7, WHITE, C, nil, nil, self.menu)
 	self.m3 = text(0, -60, "", 0.62, WHITE, C, nil, nil, self.menu)
 	self.m4 = text(0, -215, "", 0.95, YELLOW, C, nil, nil, self.menu)
+	-- Credits
+	self.credits = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.88))
+	text(0, 310, "CREDITS", 1.3, YELLOW, C, nil, nil, self.credits)
+	for i, c in ipairs(credits) do
+		local y = 262 - (i - 1) * 36
+		if c[2] then text(-560, y, c[1], 0.5, WHITE, W, nil, nil, self.credits); text(560, y, c[2], 0.5, YELLOW, E, nil, nil, self.credits)
+		else text(0, y, c[1], 0.44, WHITE, C, nil, nil, self.credits) end
+	end
+	text(0, -315, "C  back", 0.7, WHITE, C, nil, nil, self.credits)
 	-- Results
 	self.results = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.6))
 	self.title = text(0, 285, "", 2, YELLOW, C, nil, nil, self.results)
@@ -125,12 +135,13 @@ function update(self, dt)
 	for _, n in ipairs(self.race) do gui.set_enabled(n, racing) end
 	gui.set_enabled(self.menu, hud.screen == "menu" or hud.screen == "pause")
 	gui.set_enabled(self.results, hud.screen == "results")
+	gui.set_enabled(self.credits, hud.screen == "credits")
 
 	if hud.screen == "menu" or hud.screen == "pause" then
 		local m = hud.screen == "menu"
 		gui.set_text(self.m1, m and "TUK TUK RUSH" or "PAUSED")
 		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
-		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot      M  sound " .. (hud.muted and "off" or "on") .. (m and "\n\nWallet  Rs " .. (hud.wallet or 0) or ""))
+		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot      M  sound " .. (hud.muted and "off" or "on") .. (m and "      C  credits\n\nWallet  Rs " .. (hud.wallet or 0) or ""))
 		gui.set_text(self.m4, math.floor(self.t * 2) % 2 == 0 and (m and "SPACE  to race" or "SPACE  to carry on") or "")
 	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
 		self.shown = hud.result

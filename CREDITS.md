@@ -18,12 +18,24 @@ The in-game Credits screen (press **C** on the title screen) lists these automat
 - Built-in vehicles, buildings and props are made in code for this game.
 - When enabled: "Low Poly Autorickshaw aka TukTuk" by Nirmal.Justin (Sketchfab), CC BY 4.0. Credit required.
 - When enabled: Car Kit by Kenney (kenney.nl), CC0. No credit required, but appreciated.
+- Traffic in the Defold version (`assets/vehicles/`), all from Sketchfab under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/), credit required. Changed for this game: resized, repainted, number
+  plates and brand names covered, wheels and a back added to the bus, riders added to the bikes.
+  - "CTB bus" by HELAYA INTERACTIVE: https://sketchfab.com/3d-models/ctb-bus-046d9d6961654d55ac8d50df75ad20d5
+  - "1990 Toyota Hiace (H100)" by ImperialBlue: https://sketchfab.com/3d-models/1990-toyota-hiace-h100-1764351001194f66b85c495dd8ce2d71
+  - "Nissan Pulsar/Sunny N13 (PS 1 Low-poly)" by manul2317: https://sketchfab.com/3d-models/nissan-pulsarsunny-n13-ps-1-low-poly-bcc1e3520b7548b6bcbd84f9839f8c9e
+  - "PS1-Style Maruti 800 - Game Ready" by PROJEKTSANSSTUDIOS: https://sketchfab.com/3d-models/ps1-style-maruti-800-game-ready-07af5bfb6f484e3d93d97743ef04dfd0
+  - "TATA ACE" by rmihir560: https://sketchfab.com/3d-models/tata-ace-a7d929f5c0c74838984fcfb6641c4612
+  - "Ashok Leyland Truck" by Meshmill: https://sketchfab.com/3d-models/ashok-leyland-truck-86953a02719f42f1bd2278b20c8807ac
+  - "Vario PSX Style - Han66st" by Han66st: https://sketchfab.com/3d-models/vario-psx-style-han66st-6c67aa3f3c60455ba12780f442c65a81
+  - "Red Boxer 150 Boda Boda Motorcycle" by KABURA KURIA: https://sketchfab.com/3d-models/red-boxer-150-boda-boda-motorcycle-d2b665f969ac4bb7acdc563937a6f20f
 
 ## Sounds
 - Built-in sounds are synthesised in code.
 - Add any downloaded sound credits here and in `assets/sounds/sounds.json` → `_credits`.
 
 ## Defold version
+- Its credits screen (**C** on the title screen) comes from `game/data/credits.lua`.
 - Made with the Defold engine (defold.com), Defold License 1.0. The licence notice must ship with the game.
 
 ## Downloaded packs (in `third_party/`, not in this repo)

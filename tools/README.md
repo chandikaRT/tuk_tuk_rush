@@ -18,7 +18,10 @@ Everything in `game/assets/gen`, `game/data/catalog.lua` and `game/data/street_*
 
 1. `node tools/export/server.mjs`
 2. Open <http://127.0.0.1:5174/?export> and wait a few seconds.
-3. `node tools/export/gen-defold.mjs`
+3. For the traffic, open <http://127.0.0.1:5174/tools/export/vehicles.html>. It reads the downloaded vehicles in
+   `assets/vehicles`; sizes, colours, plates and riders are set in `tools/export/vehicles.js`. Add `?sheet` to also
+   save a picture of them all (`zz_sheet.png`; delete it afterwards).
+4. `node tools/export/gen-defold.mjs`
 
 ## Sound
 

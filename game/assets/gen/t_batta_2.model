@@ -1,0 +1,10 @@
+mesh: "/assets/gen/t_batta_2.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/world.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/traffic.png"
+  }
+}

@@ -111,6 +111,7 @@ local function engines(st, me, on, dt)
 	end
 end
 
+local HORN = { bus = "horn_bus", lorry = "horn_bus", van = "horn_van", car = "horn_car", batta = "horn_car", tuk = "horn_tuk", bike = "horn_tuk" }
 local far_horn, skid_in, passed, honked, race = 3, 0, {}, {}, nil
 -- screen: menu, race, pause or results
 function M.update(st, me, screen, dt)
@@ -146,9 +147,10 @@ function M.update(st, me, screen, dt)
 			-- Oncoming drivers lean on the horn when you're in their way
 			if v.dir < 0 and up and not honked[v.id] and t < 1.7 and t > 0.3 and abs(v.x - me.x) < 1.9 then
 				honked[v.id] = true
-				M.play("horn_" .. v.kind, 1, p * 0.5)
+				M.play(HORN[v.kind], 1, p * 0.5)
 			end
-			if closing > 14 and t < 0.9 and not passed[v.id] and up then passed[v.id] = true; M.play("pass", v.kind == "bus" and 1 or 0.7, p, v.kind == "bus" and 0.85 or 1.05) end
+			local big = v.kind == "bus" or v.kind == "lorry"
+			if closing > 14 and t < 0.9 and not passed[v.id] and up then passed[v.id] = true; M.play("pass", big and 1 or v.kind == "bike" and 0.45 or 0.7, p, big and 0.85 or v.kind == "bike" and 1.35 or 1.05) end
 		end
 	end
 end

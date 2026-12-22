@@ -282,7 +282,15 @@ local function traffic(st, dt, from, to)
 		for _, o in ipairs(st.traffic) do
 			if o ~= v and o.dir == v.dir and abs(o.x - v.x) < 1.6 then
 				local gap = (o.s - v.s) * v.dir - (VEHICLES[o.kind].d + vt.d) / 2
-				if gap > 0 and gap < 14 then want = min(want, abs(o.v) * (gap < 6 and 0.8 or 1)) end
+				if gap > 0 and gap < 14 then
+					want = min(want, abs(o.v) * (gap < 6 and 0.8 or 1))
+					-- bikes don't wait behind anyone if the next lane is free
+					if vt.weave and abs(o.v) < v.v0 - 1 then
+						local lanes = v.dir > 0 and T.ours or T.oncoming
+						local other = lanes[1] == v.lane and lanes[2] or lanes[1]
+						if clear_lane(st, v, other) then v.lane = other end
+					end
+				end
 			end
 		end
 		-- a barrier or dog ahead: change lanes if there's room, otherwise slow down and edge round it
@@ -305,6 +313,7 @@ local function traffic(st, dt, from, to)
 				end
 			end
 		end
+		if vt.weave and dodge == 0 then dodge = math.sin(st.t * 1.1 + v.look * 6.3) * vt.weave end
 		local now = abs(v.v)
 		v.v = v.dir * (now + clamp(want - now, -10 * dt, 4 * dt))
 		local side = clamp(v.lane + dodge - v.x, -2 * dt, 2 * dt)

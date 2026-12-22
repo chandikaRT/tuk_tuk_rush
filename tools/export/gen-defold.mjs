@@ -31,7 +31,9 @@ quad('quad_ground', [[-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, -0.5], [-0.5, 0, -0
 quad('quad_screen', [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [0, 0, 1]);
 
 const model = (name, material, textures) => `mesh: "/assets/gen/${name}.glb"\nname: "{{NAME}}"\nmaterials {\n  name: "paint"\n  material: "/render/materials/${material}.material"\n${textures.map(([s, t]) => `  textures {\n    sampler: "${s}"\n    texture: "/assets/gen/${t}.png"\n  }\n`).join('')}}\n`;
-const { models } = JSON.parse(fs.readFileSync(path.join(GEN, 'manifest.json'), 'utf8'));
+const read = f => JSON.parse(fs.readFileSync(path.join(GEN, f), 'utf8')).models;
+// The street and the tuk come from exporter.js, the traffic from vehicles.js
+const models = [...read('manifest.json').filter(m => m.type !== 'vehicle'), ...read('traffic.json')];
 const cat = { building: [], prop: [], decor: [], vehicle: [], hazard: [] };
 const objs = [...models.map(m => m.name), 'shadow'];
 for (const m of models) {
