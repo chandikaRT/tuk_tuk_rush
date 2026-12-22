@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.." || exit 1
 D=$(ls -d Defold/packages/jdk-*)/bin/java.exe
 JAR=$(ls Defold/packages/defold-*.jar)
 node tools/packs.mjs && node tools/sounds.mjs || exit 1
-bob() { "$D" -cp "$JAR" com.dynamo.bob.Bob --root game "$@"; }
+bob() { "$D" -cp "$JAR" com.dynamo.bob.Bob --root game "$@" && echo "BUILT OK" || { echo "BUILD FAILED"; exit 1; }; }
 case "$1" in
   check)   bob --platform x86_64-win32 build ;;
   web)     bob --output build/web --platform wasm-web --architectures wasm-web --variant "${2:-release}" --archive --bundle-output game/bundle/web resolve build bundle ;;

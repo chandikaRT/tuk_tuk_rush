@@ -16,7 +16,7 @@ local function pick(st, t) return t[floor(rnd(st) * #t) + 1] end
 local function event(st, kind, r, more) more = more or {}; more.kind = kind; more.id = r and r.id; st.events[#st.events + 1] = more end
 
 -- opts: seed, humans = { [1] = {name, stats} ... }, skill (rivals' speed), traffic, oncoming (how busy), field (tuks in the race)
--- Humans are tuks 1..n; rivals fill the rest. Humans start in sixth place and back.
+-- Humans are tuks 1..n; rivals fill the rest. Humans start together at the back (one alone starts sixth).
 function M.new(track, opts)
 	local seed = (opts.seed or 1) % 2147483646 + 1
 	local st = { track = track, seed = seed, tick = 0, t = 0, phase = "countdown", count = opts.countdown or T.countdown,
@@ -24,7 +24,7 @@ function M.new(track, opts)
 		busy = opts.traffic or 1.15, oncoming = opts.oncoming or 0.9 }
 	st.layout = layout.new(track, seed, st.busy)
 	local humans, field = opts.humans or { {} }, opts.field or 8
-	local slot = field >= 6 and 5 or 0
+	local slot = field >= 6 and min(5, field - #humans) or 0
 	for i = 1, field do
 		local h, rv = humans[i], rules.RIVALS[(i - #humans - 1) % #rules.RIVALS + 1]
 		local place = h and slot + i - 1 or i - #humans - 1

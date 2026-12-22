@@ -24,6 +24,7 @@ local STRIPS = {
 	{ 7.3, -0.02, 50, -0.02, 56, 8 },
 }
 
+local made = 0                            -- counts on through every race: old names are only free a frame later
 local function build_chunk(track, index)
 	local rows = CHUNK / ROW
 	local n = #STRIPS * rows * 6
@@ -70,7 +71,7 @@ M.spawn = spawn
 
 function M.new(track, profile, layout, from)
 	local w = { track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
-		building = { [-1] = from - 40, [1] = from - 40 }, next_hazard = 1, next_prop = 1, decor = 150, seed = 4711, made = 0, last = { [-1] = "", [1] = "" } }
+		building = { [-1] = from - 40, [1] = from - 40 }, next_hazard = 1, next_prop = 1, decor = 150, seed = 4711, last = { [-1] = "", [1] = "" } }
 	w.thing = function(name, s, x, y, len)
 		local t = { id = spawn(name, M.place(track, s, x, y)), s = s + (len or 0) / 2 }
 		w.things[#w.things + 1] = t
@@ -100,12 +101,15 @@ local function fling(w, t, s, x, away, v)
 end
 function M.smash(w, i, v)
 	local t, p = w.prop[i], w.layout.props[i]
-	if t then w.prop[i] = nil; fling(w, t, p.s, p.x, p.side, v) end
+	-- others can hit things far behind us that have been cleared away already
+	if t then w.prop[i] = nil end
+	if t and not t.deleted then fling(w, t, p.s, p.x, p.side, v) end
 end
 function M.hit_hazard(w, i, v)
 	local t, h = w.hazard[i], w.layout.hazards[i]
 	if not t then return end
 	w.hazard[i] = nil
+	if t.deleted then return end
 	if h.kind == "barrier" or h.kind == "cone" then fling(w, t, h.s, h.x, h.away, v) return end
 	-- the dog wakes up and runs for the kerb
 	let_go(w, t); go.delete(t.id)
@@ -183,8 +187,8 @@ function M.update(w, s, dt)
 	for i = first, last do
 		if not w.chunks[i] then
 			-- A new piece each time: a reused one would keep its old bounding box and vanish
-			w.made = w.made + 1
-			local c = { res = resource.create_buffer("/street_chunk_" .. w.made .. ".bufferc", { buffer = build_chunk(track, i) }), id = factory.create("/game#chunk") }
+			made = made + 1
+			local c = { res = resource.create_buffer("/street_chunk_" .. made .. ".bufferc", { buffer = build_chunk(track, i) }), id = factory.create("/game#chunk") }
 			go.set(msg.url(nil, c.id, "mesh"), "vertices", c.res)
 			w.chunks[i] = c
 		end
@@ -232,7 +236,7 @@ function M.update(w, s, dt)
 	w.warm = true
 	for i = #w.things, 1, -1 do
 		local t = w.things[i]
-		if t.s < s - BEHIND and not t.keep then go.delete(t.id); table.remove(w.things, i) end
+		if t.s < s - BEHIND and not t.keep then go.delete(t.id); t.deleted = true; table.remove(w.things, i) end
 	end
 end
 

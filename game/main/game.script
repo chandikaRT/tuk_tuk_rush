@@ -2,6 +2,7 @@
 -- Nothing here decides the outcome of a race; that keeps multiplayer possible.
 local road, sim, rules, tracks = require "sim.road", require "sim.sim", require "sim.rules", require "data.tracks"
 local street, catalog, hud, audio = require "render.street", require "data.catalog", require "main.shared", require "render.audio"
+local online, lobby, link = require "net.online", require "main.lobby", require "net.link"
 
 local PAINTS = {}
 for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
@@ -55,31 +56,44 @@ local function popup(self, text, r, colour, size)
 end
 
 -- ----- Starting and ending a race -----
-local function new_race(self)
+-- m: the server's start message, for a race with friends
+local function new_race(self, m)
 	if self.world then
 		street.delete(self.world)
 		for _, o in ipairs(self.tuks) do unmake(o) end
 		for _, c in pairs(self.cars) do unmake(c) end
 	end
 	local rt = tracks[ROUTE]
+	local humans, slot = { { name = "YOU" } }, 1
+	if m then
+		humans, slot = {}, m.you
+		for i, n in ipairs(m.names) do humans[i] = { name = n } end
+	end
 	self.races = (self.races or 0) + 1
-	local seed = self.fixed_seed or (os.time() % 1000000) * 7 + self.races * 131
-	self.state = sim.new(self.track, { seed = seed, skill = rt.skill, traffic = rt.traffic, oncoming = rt.oncoming, humans = { { name = "YOU" } } })
-	for _, r in ipairs(self.state.tuks) do r.s = r.s + self.from end
-	self.me = self.state.tuks[1]
-	self.world = street.new(self.track, STREETS[ROUTE], self.state.layout, self.from)
+	local seed = m and m.seed or self.fixed_seed or (os.time() % 1000000) * 7 + self.races * 131
+	self.state = sim.new(self.track, { seed = seed, skill = rt.skill, traffic = rt.traffic, oncoming = rt.oncoming, humans = humans })
+	if not m then for _, r in ipairs(self.state.tuks) do r.s = r.s + self.from end end
+	self.me = self.state.tuks[slot]
+	self.net = m and online.new(self.state, slot, link.send) or nil
+	self.world = street.new(self.track, STREETS[ROUTE], self.state.layout, m and 0 or self.from)
 	self.tuks, self.cars, self.lean = {}, {}, {}
 	for i in ipairs(self.state.tuks) do
-		local o = make(i == 1 and "tuk_player" or "tuk", 1.5, 2.6)
+		local o = make(i == slot and "tuk_player" or "tuk", 1.5, 2.6)
 		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
 		self.tuks[i] = o
 	end
 	self.acc, self.cam_h, self.roll, self.shake, self.paid = 0, nil, 0, 0, nil
 	hud.popups, hud.tags, hud.result = {}, {}, nil
+	if m and not self.tester then self.auto = false end      -- no autopilot against friends
 	self.used_auto = self.auto
 end
+local function leave_online(self)
+	lobby.leave()
+	if self.net then new_race(self) end
+	hud.screen = "menu"
+end
 
-local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted }) end
+local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name }) end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
@@ -96,9 +110,14 @@ function init(self)
 	local saved = sys.load(SAVE)
 	self.wallet = tonumber(saved.wallet) or 0
 	audio.mute(saved.muted == true)
+	hud.online.name = type(saved.name) == "string" and saved.name or ""
 	self.track = road.new(tracks[ROUTE])
 	new_race(self)
 	hud.screen = self.auto and "race" or "menu"
+	self.tester = self.auto
+	-- Opened from a friend's link
+	local room = link.asked_room()
+	if room ~= "" then lobby.open(); hud.online.code = room; hud.screen = "online" end
 	self.frames, self.since, self.worst = 0, 0, 0
 end
 
@@ -142,7 +161,7 @@ local function react(self, e)
 		if not self.paid then
 			self.paid = true
 			-- Races the autopilot drove, or test starts part-way, don't count
-			if not self.used_auto and self.from == 0 then
+			if not self.used_auto and (self.net or self.from == 0) then
 				self.wallet = math.max(0, self.wallet + pay.net)
 				save(self)
 			end
@@ -171,9 +190,10 @@ local function draw_tuk(self, n, r, o, ahead, dt)
 		o.down = 0
 		if r.v > 0.5 then y = y + math.sin(self.t * 45 + r.id) * 0.012 end
 	end
-	local s = r.s + r.v * math.cos(r.psi) * ahead
-	local x = r.x + (r.v * math.sin(r.psi) + r.shove) * ahead
-	local pos, body = place(self, o, s, x, y, -r.psi - self.lean[n] * 0.07, roll, edge, 1.2)
+	-- os, ox, op: what's left of the last correction from the server (net/online.lua)
+	local s = r.s + (r.os or 0) + r.v * math.cos(r.psi) * ahead
+	local x = r.x + (r.ox or 0) + (r.v * math.sin(r.psi) + r.shove) * ahead
+	local pos, body = place(self, o, s, x, y, -r.psi - (r.op or 0) - self.lean[n] * 0.07, roll, edge, 1.2)
 	-- Blink while protected after a crash
 	local hide = r.safe_t > 0 and not r.finished and math.floor(self.t * 12) % 2 == 1
 	if hide ~= (o.hidden or false) then o.hidden = hide; msg.post(msg.url(nil, o.id, "model"), hide and "disable" or "enable") end
@@ -195,16 +215,16 @@ end
 -- lead, and if you don't steer you see the bend go past.
 local BACK, UP = 7, 4.2
 local function draw_camera(self, me, ahead, dt)
-	local s = me.s + me.v * math.cos(me.psi) * ahead
+	local s = me.s + (me.os or 0) + me.v * math.cos(me.psi) * ahead
 	local bend = road.heading(self.track, s)
-	local facing = bend + ((me.crash_t > 0 or me.wrecked) and 0 or me.psi)
+	local facing = bend + ((me.crash_t > 0 or me.wrecked) and 0 or me.psi + (me.op or 0))
 	self.cam_h = self.cam_h or facing
 	self.cam_h = self.cam_h + (facing - self.cam_h) * smooth(3.2, dt)
-	self.roll = self.roll + (-self.lean[1] * 0.035 - self.roll) * smooth(5, dt)
+	self.roll = self.roll + (-self.lean[me.id] * 0.035 - self.roll) * smooth(5, dt)
 	self.shake = math.max(0, self.shake - dt)
 	-- Stand behind it, but never among the shop signs
 	local off = self.cam_h - bend
-	local cx = clamp(me.x + (me.v * math.sin(me.psi) + me.shove) * ahead - BACK * math.sin(off), -4.4, 4.4)
+	local cx = clamp(me.x + (me.ox or 0) + (me.v * math.sin(me.psi) + me.shove) * ahead - BACK * math.sin(off), -4.4, 4.4)
 	local ex, ez = road.to_world(self.track, s - BACK * math.cos(off), cx)
 	local function jolt() return (math.random() - 0.5) * 0.6 * self.shake end
 	local pitch = math.atan2(1.0 - UP, 29)
@@ -225,7 +245,7 @@ local function draw_camera(self, me, ahead, dt)
 end
 
 local function above(self, r, height)
-	local x, z = road.to_world(self.track, r.s + 1.2, r.x)
+	local x, z = road.to_world(self.track, r.s + (r.os or 0) + 1.2, r.x + (r.ox or 0))
 	return self.to_screen(vmath.vector3(x, height, z))
 end
 
@@ -233,7 +253,17 @@ function update(self, dt)
 	dt = math.min(dt, 0.1)
 	local st, me, i = self.state, self.me, self.input
 	if hud.screen ~= "pause" then self.t = self.t + dt end
-	if hud.screen == "race" or hud.screen == "results" then
+	local gone = lobby.update(dt, function(m) new_race(self, m); hud.screen = "race" end, function(line) if self.net then online.receive(self.net, line) end end)
+	if gone then new_race(self); hud.screen = "online" end
+	st, me = self.state, self.me
+	if self.net then
+		-- With friends the race doesn't wait for a pause screen
+		local ctl = { steer = 0 }
+		if self.auto then ctl = sim.autopilot(st, me)
+		elseif hud.screen == "race" then ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0), kick = i.kick } end
+		i.kick = nil
+		for _, e in ipairs(online.advance(self.net, dt, ctl)) do react(self, e); audio.event(st, me, e) end
+	elseif hud.screen == "race" or hud.screen == "results" then
 		self.acc = self.acc + dt
 		while self.acc >= sim.STEP do
 			local ctl = { gas = i.gas, brake = i.brake, steer = (i.right and 1 or 0) - (i.left and 1 or 0), kick = i.kick }
@@ -247,7 +277,7 @@ function update(self, dt)
 			self.acc = self.acc - sim.STEP
 		end
 	end
-	local ahead = (hud.screen ~= "pause" and st.phase ~= "countdown") and self.acc or 0
+	local ahead = self.net and (st.phase ~= "countdown" and self.net.acc or 0) or (hud.screen ~= "pause" and st.phase ~= "countdown") and self.acc or 0
 	street.update(self.world, me.s, dt)
 
 	for n, r in ipairs(st.tuks) do draw_tuk(self, n, r, self.tuks[n], ahead, dt) end
@@ -264,27 +294,29 @@ function update(self, dt)
 		seen[v.id] = true
 		-- the tuk model's origin is its rear, the others' their middle
 		local shift = c.name == "tuk" and -1.2 * v.dir or 0
-		place(self, c, v.s + v.v * ahead + shift, v.x, 0, (v.dir < 0 and math.pi or 0) - math.atan2(v.lean or 0, math.max(math.abs(v.v), 4)) * v.dir, v.kind == "bike" and -(v.lean or 0) * v.dir * 0.16 or 0, 0, c.name == "tuk" and 1.2 or 0)
+		place(self, c, v.s + (v.os or 0) + v.v * ahead + shift, v.x + (v.ox or 0), 0, (v.dir < 0 and math.pi or 0) - math.atan2(v.lean or 0, math.max(math.abs(v.v), 4)) * v.dir, v.kind == "bike" and -(v.lean or 0) * v.dir * 0.16 or 0, 0, c.name == "tuk" and 1.2 or 0)
 	end
 	for id, c in pairs(self.cars) do if not seen[id] then unmake(c); self.cars[id] = nil end end
 	draw_camera(self, me, ahead, dt)
-	audio.update(st, me, hud.screen, dt)
+	audio.update(st, me, self.net and hud.screen == "pause" and "race" or hud.screen, dt)
 
 	-- For the display
 	hud.speed, hud.time, hud.damage, hud.auto, hud.count, hud.phase = me.v * 3.6, st.t, math.min(100, me.damage), self.auto, st.count, st.phase
 	hud.bend, hud.length, hud.wallet, hud.muted, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, audio.muted, tracks[ROUTE].name
 	hud.pos, hud.field, hud.out, hud.done = sim.position(st, me), #st.tuks, me.wrecked, me.finished
 	hud.dots = {}
-	for n, r in ipairs(st.tuks) do hud.dots[n] = { at = clamp(r.s / st.finish, 0, 1), paint = PAINTS[n], out = r.wrecked } end
+	hud.net, hud.lost = self.net ~= nil, hud.online.lost
+	hud.waiting = self.net and st.phase == "race" and (me.finished or me.wrecked)
+	-- ours is the first, bigger dot
+	for n, r in ipairs(st.tuks) do hud.dots[n == me.id and 1 or n == 1 and me.id or n] = { at = clamp(r.s / st.finish, 0, 1), paint = PAINTS[n], out = r.wrecked } end
 	local can = hud.screen == "race" and st.phase == "race" and me.crash_t <= 0 and not me.wrecked and not me.finished
 	hud.kick_left, hud.kick_right = can and sim.kick_target(st, me, -1) ~= nil, can and sim.kick_target(st, me, 1) ~= nil
 	hud.tags = {}
-	for n = 2, #st.tuks do
-		local r = st.tuks[n]
+	for n, r in ipairs(st.tuks) do
 		local gap = r.s - me.s
-		if gap > 1.5 and gap < 45 and not r.wrecked then
+		if r ~= me and gap > 1.5 and gap < 45 and not r.wrecked then
 			local p, d = above(self, r, 2.25)
-			if p then hud.tags[#hud.tags + 1] = { p = p, name = r.name, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
+			if p then hud.tags[#hud.tags + 1] = { p = p, name = r.name, friend = r.human, hp = 1 - math.min(1, r.damage / 100), paint = PAINTS[n], d = d } end
 		end
 	end
 	for _, p in ipairs(hud.popups) do if not p.at then p.at = above(self, p.r, 2.7) or vmath.vector3(0) end end
@@ -303,22 +335,35 @@ end
 
 local HOLD = { [hash("gas")] = "gas", [hash("brake")] = "brake", [hash("left")] = "left", [hash("right")] = "right" }
 function on_input(self, id, action)
-	if HOLD[id] then
+	if HOLD[id] and hud.screen ~= "online" then
 		if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end
-	elseif not action.pressed then return
+	elseif id ~= hash("text") and not action.pressed and not (id == hash("rub") and action.repeated) then return
 	elseif id == hash("kick_left") then self.input.kick = -1
 	elseif id == hash("kick_right") then self.input.kick = 1
+	elseif hud.screen == "online" then
+		local before = hud.online.step
+		if id == hash("text") then lobby.type(action.text)
+		elseif id == hash("rub") then lobby.rub()
+		elseif id == hash("switch") then lobby.switch()
+		elseif id == hash("enter") or id == hash("ok") and before == "room" then audio.play("click"); lobby.enter(); save(self)
+		elseif id == hash("back") then audio.play("click"); if before == "form" then hud.screen = "menu" else lobby.leave() end end
+	elseif id == hash("text") or id == hash("rub") or id == hash("switch") then return
+	elseif id == hash("friends") then
+		if hud.screen == "menu" then audio.play("click"); lobby.open(); hud.screen = "online" end
+	elseif self.net and hud.screen ~= "race" and (id == hash("restart") or hud.screen == "results" and id == hash("back")) then leave_online(self)
+	elseif self.net and hud.screen == "results" then if id == hash("ok") or id == hash("enter") then lobby.enter() end
+	elseif self.net and (id == hash("restart") or id == hash("auto") and not self.tester) then return
 	elseif hud.screen == "credits" then
-		if id == hash("credits") or id == hash("ok") or id == hash("pause") then audio.play("click"); hud.screen = "menu" end
+		if id == hash("credits") or id == hash("ok") or id == hash("enter") or id == hash("back") then audio.play("click"); hud.screen = "menu" end
 	elseif id == hash("credits") then
 		if hud.screen == "menu" then audio.play("click"); hud.screen = "credits" end
 	elseif id == hash("mute") then audio.mute(not audio.muted); save(self)
 	elseif id == hash("auto") then self.auto = not self.auto; self.used_auto = true
-	elseif id == hash("ok") then
+	elseif id == hash("ok") or id == hash("enter") then
 		audio.play("click")
 		if hud.screen == "menu" or hud.screen == "pause" then hud.screen = "race"
 		elseif hud.screen == "results" then new_race(self); hud.screen = "race" end
-	elseif id == hash("pause") then
+	elseif id == hash("pause") or id == hash("back") then
 		if hud.screen == "race" then hud.screen = "pause" elseif hud.screen == "pause" then hud.screen = "race" end
 	elseif id == hash("restart") and hud.screen ~= "menu" then new_race(self); hud.screen = "race"
 	end

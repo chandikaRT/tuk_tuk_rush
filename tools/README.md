@@ -8,6 +8,8 @@ The original web game stays in the top folder and is the source for the exported
 | Quick compile check | `sh tools/bob.sh check` |
 | Web build | `sh tools/bob.sh web` → `game/bundle/web/TukTukRush` (serve it over HTTP) |
 | Windows build | `sh tools/bob.sh windows` |
+| Play the web build | `node tools/serve.mjs` → <http://localhost:5175> |
+| Race server for playing with friends | `npm start` in `server/` (see `server/README.md`) |
 | Test the race rules | from `game/`: `luajit tests/run.lua` (Defold's jar contains `libexec/x86_64-win32/luajit-64.exe`) |
 
 `bob.sh` uses the Java and build tool inside the `Defold/` editor folder, which isn't in Git.
@@ -45,6 +47,7 @@ unzip it into `third_party/indian-street-sampler/`.
   - `sim.lua`: driving, collisions, damage, kicks, traffic, standings, payouts. `ai.lua`: how rivals drive and fight.
   - `layout.lua`: where hazards and kerbside things go. `road.lua`: the bending road.
 - `data/tracks.lua`: each route's bends and difficulty.
+- `net/`: races with friends. `online.lua` keeps our race in step with the server's, `link.lua` is the connection; `sim/wire.lua` is what's sent.
 - `render/`: the street, materials, effects and render script.
 - `main/`: `game.script` runs the race and draws it, `hud.gui_script` is everything on screen, `shared.lua` links them.
 

@@ -1,0 +1,16 @@
+# Lets Render (render.com) set up the race server from this repo: New > Blueprint, pick the repo and branch.
+# See server/README.md.
+services:
+  - type: web
+    name: tuk-tuk-rush
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix server --omit=dev
+    startCommand: node server/index.mjs
+    healthCheckPath: /healthz
+    buildFilter:
+      paths:
+        - server/**
+        - game/sim/**
+        - game/data/tracks.lua

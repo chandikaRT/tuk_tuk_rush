@@ -24,17 +24,19 @@
     },
     {
       "name": "defold-web",
-      "runtimeExecutable": "python",
+      "runtimeExecutable": "node",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5175",
-        "--bind",
-        "127.0.0.1",
-        "--directory",
-        "game/bundle/web/TukTukRush"
+        "tools/serve.mjs"
       ],
       "port": 5175
+    },
+    {
+      "name": "race-server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/index.mjs"
+      ],
+      "port": 5180
     }
   ]
 }
