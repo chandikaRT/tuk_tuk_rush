@@ -25,6 +25,11 @@ Everything in `game/assets/gen`, `game/data/catalog.lua` and `game/data/street_*
    save a picture of them all (`zz_sheet.png`; delete it afterwards).
 4. `node tools/export/gen-defold.mjs`
 
+## Cover picture
+
+`promo/cover.png` is staged in `tools/export/cover.js` from the game's models. With the export server running, open
+<http://127.0.0.1:5174/tools/export/cover.html>; it saves `game/assets/gen/zz_cover.png`, to be moved to `promo/`.
+
 ## Sound
 
 `node tools/sounds.mjs` makes every sound and the components that play them (`game/render/audio.go`). Our own sounds go
