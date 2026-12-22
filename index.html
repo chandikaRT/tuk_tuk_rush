@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuk Tuk Rush</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #14161a; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    #stage { position: relative; }
+    #stage canvas { display: block; position: absolute; left: 0; top: 0; }
+    #loading { color: #fbd38d; font: 600 20px system-ui, sans-serif; position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="game"></canvas>
+    <div id="loading">Loading Colombo…</div>
+  </div>
+  <!-- game.js: rules and simulation. render.js: painted art and the HUD. audio.js: sound.
+       world3d.js: the Three.js scene, which also loads any models in assets/. -->
+  <script src="game.js"></script>
+  <script src="render.js"></script>
+  <script src="audio.js"></script>
+  <script type="module" src="world3d.js"></script>
+</body>
+</html>

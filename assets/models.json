@@ -1,0 +1,29 @@
+{
+  "_help": "Slots: tuk, car, van, bus. Set enabled to true once the files are in place. Paths are relative to the assets folder. See README.md.",
+  "tuk": {
+    "enabled": true,
+    "file": "low_poly_autorickshaw_aka_tuktuk.glb",
+    "rotateY": 180,
+    "paint": ["body"],
+    "repaintHue": [30, 75],
+    "credit": "\"Low Poly Autorickshaw aka TukTuk\" by Nirmal.Justin (Sketchfab), CC BY 4.0"
+  },
+  "car": {
+    "enabled": false,
+    "files": ["models/kenney-car-kit/sedan.glb", "models/kenney-car-kit/taxi.glb", "models/kenney-car-kit/hatchback-sports.glb", "models/kenney-car-kit/suv.glb"],
+    "rotateY": 0,
+    "credit": "Car Kit by Kenney (kenney.nl), CC0"
+  },
+  "van": {
+    "enabled": false,
+    "files": ["models/kenney-car-kit/van.glb", "models/kenney-car-kit/delivery.glb"],
+    "rotateY": 0,
+    "credit": "Car Kit by Kenney (kenney.nl), CC0"
+  },
+  "bus": {
+    "enabled": false,
+    "files": [],
+    "rotateY": 0,
+    "credit": ""
+  }
+}

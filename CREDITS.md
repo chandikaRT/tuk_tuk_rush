@@ -1,0 +1,24 @@
+# Credits
+
+The in-game Credits screen (press **C** on the title screen) lists these automatically from
+`assets/models.json` and `assets/sounds/sounds.json`. Keep this file in step when you add assets.
+
+## Code libraries
+- three.js, MIT licence (loaded from the jsDelivr CDN)
+
+## Map data
+- Street layouts in `assets/routes/*.json` (building frontages, floor counts, temples, mosques, churches and
+  the coast railway along Galle Road, Marine Drive and Main Street, Pettah) are derived from
+  **OpenStreetMap data © OpenStreetMap contributors**, available under the Open Database Licence (ODbL) 1.0:
+  https://www.openstreetmap.org/copyright. These derived files are also made available under the ODbL.
+  The credit must stay on the in-game Credits screen. `tools/osm-profile.js` regenerates them.
+- Street styling was tuned by looking at reference photos (Wikimedia Commons). No photos are used in the game.
+
+## Models
+- Built-in vehicles, buildings and props are made in code for this game.
+- When enabled: "Low Poly Autorickshaw aka TukTuk" by Nirmal.Justin (Sketchfab), CC BY 4.0. Credit required.
+- When enabled: Car Kit by Kenney (kenney.nl), CC0. No credit required, but appreciated.
+
+## Sounds
+- Built-in sounds are synthesised in code.
+- Add any downloaded sound credits here and in `assets/sounds/sounds.json` → `_credits`.

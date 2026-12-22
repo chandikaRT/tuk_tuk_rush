@@ -1,0 +1,15 @@
+{
+  "_help": "Each event lists sound files (relative to the assets folder); one is picked at random. Leave a list empty to keep the built-in synthesised sound. 'engine' and 'ambience' should be seamless loops.",
+  "_credits": [],
+  "engine": [],
+  "ambience": [],
+  "horn": [],
+  "whoosh": [],
+  "hit": [],
+  "thud": [],
+  "crash": [],
+  "wreck": [],
+  "beep": [],
+  "go": [],
+  "finish": []
+}

@@ -1,0 +1,13 @@
+# Defold editor install (download from defold.com)
+/Defold/
+# Defold project output
+**/.internal/
+**/build/
+**/bundle/
+**/.editor_settings
+.externalToolBuilders
+.DS_Store
+Thumbs.db
+*.log
+# Local Claude settings
+.claude/settings.local.json
