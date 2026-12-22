@@ -22,13 +22,17 @@ return {
 		car = { w = 1.8, d = 4.3, speed = { 12, 18 } }, tuk = { w = 1.5, d = 2.6, speed = { 8, 12 } },
 	},
 	TRAFFIC_MIX = { "car", "car", "car", "van", "van", "tuk", "tuk", "bus" },
-	HAZARDS = { pothole = { w = 1.8, d = 1.4 }, dog = { w = 1.2, d = 0.8 }, barrier = { w = 1.9, d = 0.4 }, bump = { w = 10, d = 0.8 } },
+	HAZARDS = { pothole = { w = 1.8, d = 1.4 }, dog = { w = 1.2, d = 0.8 }, barrier = { w = 1.9, d = 0.4 }, bump = { w = 10, d = 0.8 },
+		cone = { w = 0.36, d = 0.36 } },
 	-- Things on the pavement: distance from the road's middle, half size across and along.
-	-- soft ones smash and slow you down; the rest stop you dead.
+	-- soft ones smash: you keep that share of your speed and take `hurt` damage. The rest stop you dead.
 	PROPS = {
 		palm = { x = 6.5, hw = 0.2, hd = 0.2 }, lamp = { x = 6.4, hw = 0.12, hd = 0.12 }, pole = { x = 6.4, hw = 0.15, hd = 0.15 },
 		halt = { x = 6.5, hw = 0.75, hd = 1.8 }, shrine = { x = 6.5, hw = 0.7, hd = 0.7 },
-		cart = { x = 6.1, hw = 0.55, hd = 0.9, soft = true }, stall = { x = 6.3, hw = 0.8, hd = 1.1, soft = true }, postbox = { x = 6.1, hw = 0.25, hd = 0.25, soft = true },
+		cart = { x = 6.1, hw = 0.55, hd = 0.9, soft = 0.7, hurt = 4 }, stall = { x = 6.3, hw = 0.8, hd = 1.1, soft = 0.7, hurt = 4 }, postbox = { x = 6.1, hw = 0.25, hd = 0.25, soft = 0.7, hurt = 4 },
+		chai = { x = 6.4, hw = 0.5, hd = 0.9, soft = 0.7, hurt = 4, room = 2.4 },   -- room: space it needs along the kerb, stools included
+		stool = { x = 6, hw = 0.18, hd = 0.18, soft = 0.96, hurt = 0.5 }, pot = { x = 6, hw = 0.25, hd = 0.25, soft = 0.93, hurt = 1 },
+		gas = { x = 6, hw = 0.15, hd = 0.15, soft = 0.88, hurt = 2 },
 	},
 	RIVALS = {
 		{ name = "Kasun", skill = 0.97, aggro = 0.6 }, { name = "Nimal", skill = 0.93, aggro = 0.3 }, { name = "Fathima", skill = 1.0, aggro = 0.4 },

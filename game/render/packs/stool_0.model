@@ -1,0 +1,10 @@
+mesh: "/assets/packs/stool_0.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/palette.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/packs/palette.png"
+  }
+}

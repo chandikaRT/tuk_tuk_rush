@@ -20,6 +20,13 @@ Everything in `game/assets/gen`, `game/data/catalog.lua` and `game/data/street_*
 2. Open <http://127.0.0.1:5174/?export> and wait a few seconds.
 3. `node tools/export/gen-defold.mjs`
 
+## Downloaded prop pack
+
+`node tools/packs.mjs` turns the pack in `third_party/` into `game/assets/packs` (neither is in Git: the licence
+doesn't allow sharing the files). `bob.sh` runs it before every build. On a fresh clone run it once before opening the
+Defold editor. Without the download it makes plain boxes instead; see `CREDITS.md` for where to get the pack, and
+unzip it into `third_party/indian-street-sampler/`.
+
 ## How the Defold version is laid out
 
 - `sim/`: the race in plain Lua with no engine calls. Fixed 60 steps a second, own random numbers: same start and

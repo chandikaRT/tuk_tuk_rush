@@ -6,6 +6,7 @@
 cd "$(dirname "$0")/.." || exit 1
 D=$(ls -d Defold/packages/jdk-*)/bin/java.exe
 JAR=$(ls Defold/packages/defold-*.jar)
+node tools/packs.mjs || exit 1
 bob() { "$D" -cp "$JAR" com.dynamo.bob.Bob --root game "$@"; }
 case "$1" in
   check)   bob --platform x86_64-win32 build ;;

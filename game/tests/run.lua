@@ -48,6 +48,18 @@ check("stalls smash without stopping you", smashed and r.crash_t == 0 and r.v > 
 r.x, r.psi, r.v = -5.9, 0, 15
 for _ = 1, 120 do sim.step(st, { { gas = true } }); if r.crash_t > 0 then break end end
 check("poles stop you", r.crash_t > 0)
+st, r = alone(road.new({ { 2000, 0 } }))
+r.s, r.x, r.v = 100, -3.75, 20
+st.layout.hazards = { { kind = "cone", s = 108, x = -3.9 } }
+local cone
+for _ = 1, 40 do sim.step(st, { { gas = true } }); for _, e in ipairs(st.events) do if e.kind == "cone" then cone = e.hazard end end end
+check("cones get knocked over and barely slow you", cone == 1 and r.crash_t == 0 and r.v > 17 and r.damage < 1)
+st, r = alone(road.new({ { 2000, 0 } }))
+r.s, r.x, r.v = 100, -5.5, 20
+st.layout.props = { { kind = "gas", side = -1, s = 108, x = -6 }, { kind = "stool", side = -1, s = 109, x = -6 }, { kind = "pot", side = -1, s = 140, x = -7.2 } }
+local hits = 0
+for _ = 1, 60 do r.psi, r.x = 0, -5.5; sim.step(st, { { gas = true } }); for _, e in ipairs(st.events) do if e.kind == "smash" then hits = hits + 1 end end end
+check("small things go flying, ones out of reach don't", hits == 2 and r.crash_t == 0 and not st.layout.props[3].gone, hits .. " hit")
 
 -- Kicks: a rival alongside goes out after enough of them, and it counts as yours
 st = sim.new(road.new({ { 5000, 0 } }), { seed = 5, field = 2, countdown = 0 }); st.layout = { hazards = {}, props = {} }; st.spawn_in = 1e9; sim.step(st, {})

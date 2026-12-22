@@ -45,7 +45,7 @@ function M.think(sim, st, r, rnd)
 		local h = hz[i]
 		local gap = h.s - s
 		if gap > look then break end
-		if h.kind ~= "bump" and not h.gone then n = n + 1; seen[n] = { h.x, HAZARDS[h.kind].w / 2 + 0.95, (h.kind == "pothole" and 3 or 11) * (1 - max(0, gap) / look) } end
+		if h.kind ~= "bump" and not h.gone then n = n + 1; seen[n] = { h.x, HAZARDS[h.kind].w / 2 + 0.95, (h.kind == "pothole" and 3 or h.kind == "cone" and 2 or 11) * (1 - max(0, gap) / look) } end
 	end
 	for _, o in ipairs(st.tuks) do
 		local gap = o.s - r.s

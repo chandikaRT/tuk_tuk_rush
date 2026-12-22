@@ -203,6 +203,10 @@ local function collide(st, r)
 					end
 				elseif h.kind == "bump" then
 					if r.bump_t <= 0 and r.v > 15 then r.v, r.bump_t, r.hop_v = r.v * (1 - 0.07 * su), 0.6, 6 * (0.4 + 0.6 * su); event(st, "thud", r) end
+				elseif h.kind == "cone" then
+					h.gone, h.away = st.t, sign(h.x - r.x) ~= 0 and sign(h.x - r.x) or 1
+					event(st, "cone", r, { hazard = i, v = r.v })
+					r.v = r.v * 0.94; hurt(st, r, 0.5)
 				else
 					h.gone, h.away = st.t, sign(h.x - r.x) ~= 0 and sign(h.x - r.x) or 1
 					event(st, h.kind, r, { hazard = i })
@@ -216,14 +220,14 @@ local function collide(st, r)
 				local p = ps[i]
 				if p.s > mid + 4 then break end
 				local f = PROPS[p.kind]
-				if not p.gone and p.side == sign(r.x) and abs(r.x) + hw > f.x - f.hw and hl + f.hd > abs(mid - p.s) then
+				if not p.gone and p.side == sign(r.x) and abs(r.x) + hw > abs(p.x) - f.hw and hl + f.hd > abs(mid - p.s) then
 					if f.soft then
 						p.gone, p.v = st.t, r.v
 						event(st, "smash", r, { prop = i })
-						r.v = r.v * 0.7; hurt(st, r, 4)
+						r.v = r.v * f.soft; hurt(st, r, f.hurt)
 					elseif r.v > 9 then crash(st, r, 10); r.x = r.x - sign(r.x) * 0.8; return
 					else                                                            -- slow: bounce off
-						r.v, r.x, r.psi = r.v * 0.5, sign(r.x) * (f.x - f.hw - hw - 0.05), -sign(r.x) * 0.15
+						r.v, r.x, r.psi = r.v * 0.5, sign(r.x) * (abs(p.x) - f.hw - hw - 0.05), -sign(r.x) * 0.15
 					end
 				end
 			end
@@ -286,6 +290,10 @@ local function traffic(st, dt, from, to)
 		for n = layout.from(hz, a), #hz do
 			local h = hz[n]
 			if h.s > b then break end
+			if h.kind == "cone" and not h.gone and abs(h.x - v.x) < (HAZARDS.cone.w + vt.w) / 2 and abs(h.s - v.s) < (HAZARDS.cone.d + vt.d) / 2 then
+				h.gone, h.away = st.t, h.x < v.x and -1 or 1                       -- traffic knocks cones over too
+				event(st, "cone", nil, { hazard = n, v = abs(v.v) })
+			end
 			if (h.kind == "dog" or h.kind == "barrier") and not h.gone then
 				local need = HAZARDS[h.kind].w / 2 + vt.w / 2
 				local gap = (h.s - v.s) * v.dir - vt.d / 2

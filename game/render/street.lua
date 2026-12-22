@@ -5,6 +5,11 @@ local road = require "sim.road"
 local catalog = require "data.catalog"
 local M = {}
 
+-- Models from the downloaded prop pack (tools/packs.mjs): which one to use for each kind, per side
+local PACK = { chai = { [-1] = { "chai_l" }, [1] = { "chai_r" } }, stool = { "stool_0", "stool_1", "stool_2" }, gas = { "gas" }, pot = { "pot" }, cone = { "cone" } }
+local IN_PACK = {}
+for _, n in ipairs({ "chai_l", "chai_r", "stool_0", "stool_1", "stool_2", "gas", "pot", "cone" }) do IN_PACK[n] = true end
+
 local AHEAD, BEHIND = 190, 24
 local CHUNK, ROW = 48, 3                 -- the road surface is built in 48 m pieces with a row of corners every 3 m
 local POS, NOR, UV, AABB = hash("position"), hash("normal"), hash("texcoord0"), hash("AABB")
@@ -59,7 +64,7 @@ function M.place(track, s, x, y, flip)
 end
 
 local function spawn(name, pos, rot, scale)
-	return factory.create("/factories#" .. name, pos, rot, nil, scale)
+	return factory.create((IN_PACK[name] and "/packs#" or "/factories#") .. name, pos, rot, nil, scale)
 end
 M.spawn = spawn
 
@@ -101,7 +106,7 @@ function M.hit_hazard(w, i, v)
 	local t, h = w.hazard[i], w.layout.hazards[i]
 	if not t then return end
 	w.hazard[i] = nil
-	if h.kind == "barrier" then fling(w, t, h.s, h.x, h.away, v) return end
+	if h.kind == "barrier" or h.kind == "cone" then fling(w, t, h.s, h.x, h.away, v) return end
 	-- the dog wakes up and runs for the kerb
 	let_go(w, t); go.delete(t.id)
 	local pos, rot = M.place(w.track, h.s, h.x)
@@ -211,9 +216,13 @@ function M.update(w, s, dt)
 		local i = w.next_prop
 		local p = ps[i]
 		if p.s > s - BEHIND and not p.gone then
-			local found = {}
-			for _, c in ipairs(catalog.prop) do if c.kind == p.kind and c.side == p.side then found[#found + 1] = c end end
-			w.prop[i] = w.thing(found[floor(p.look * #found) + 1].name, p.s, p.x, 0.15)
+			local found = PACK[p.kind]
+			if found then if p.kind == "chai" then found = found[p.side] end
+			else
+				found = {}
+				for _, c in ipairs(catalog.prop) do if c.kind == p.kind and c.side == p.side then found[#found + 1] = c.name end end
+			end
+			w.prop[i] = w.thing(found[floor(p.look * #found) + 1], p.s, p.x, 0.15)
 		end
 		w.next_prop = i + 1
 	end

@@ -4,7 +4,13 @@ local road, rules = require "sim.road", require "sim.rules"
 local M = {}
 local floor, abs = math.floor, math.abs
 
-local KERBSIDE = { { "stall", 0.36 }, { "cart", 0.58 }, { "lamp", 0.7 }, { "postbox", 0.78 }, { "halt", 0.86 }, { "palm", 0.94 }, { "shrine", 1 } }
+local KERBSIDE = { { "stall", 0.24 }, { "cart", 0.42 }, { "chai", 0.56 }, { "gas", 0.63 }, { "pot", 0.69 }, { "lamp", 0.79 }, { "postbox", 0.85 }, { "halt", 0.91 }, { "palm", 0.96 }, { "shrine", 1 } }
+-- Small things that stand around another one: { kind, metres along, metres further from the road }
+local GROUPS = {
+	chai = { { "stool", 1.25, -0.25 }, { "stool", 1.75, 0.15 }, { "stool", -1.3, -0.1 } },
+	gas = { { "gas", 0.38, 0.05 }, { "gas", 0.18, 0.36 } },
+	pot = { { "pot", 0.7, 0.1 } },
+}
 
 function M.new(track, seed, traffic)
 	local r = seed % 2147483646 + 1
@@ -21,6 +27,12 @@ function M.new(track, seed, traffic)
 		-- nothing solid in the middle of a tight bend, where you can't see it coming
 		if bend(s) > 0.009 then kind = "pothole" end
 		out.hazards[#out.hazards + 1] = { kind = kind, s = s, x = lanes[floor(rnd() * 2) + 1] + range(-0.6, 0.6), look = rnd() }
+		-- cones slant across the lane ahead of a barrier, on the side that lane's traffic comes from
+		if kind == "barrier" then
+			local b = out.hazards[#out.hazards]
+			local dir, out_side = b.x < 0 and 1 or -1, b.x < 0 and -1 or 1
+			for i = 0, 2 do out.hazards[#out.hazards + 1] = { kind = "cone", s = b.s - dir * (13 - i * 3.5), x = b.x + out_side * (0.8 - i * 0.8), look = 0 } end
+		end
 		s = s + range(55, 110) / traffic
 	end
 	s = 350
@@ -44,8 +56,14 @@ function M.new(track, seed, traffic)
 			for _, k in ipairs(KERBSIDE) do if n <= k[2] then kind = k[1]; break end end
 			if (kind == "halt" or kind == "shrine") and bend(s) > 0.004 then kind = "stall" end
 			local clear = true
-			for _, p in ipairs(poles) do if abs(p - s) < rules.PROPS[kind].hd + 0.8 then clear = false end end
-			if clear then out.props[#out.props + 1] = { kind = kind, side = side, s = s, x = side * rules.PROPS[kind].x, look = rnd() } end
+			for _, p in ipairs(poles) do if abs(p - s) < (rules.PROPS[kind].room or rules.PROPS[kind].hd) + 0.8 then clear = false end end
+			if clear then
+				local x = rules.PROPS[kind].x
+				out.props[#out.props + 1] = { kind = kind, side = side, s = s, x = side * x, look = rnd() }
+				for _, g in ipairs(GROUPS[kind] or {}) do
+					out.props[#out.props + 1] = { kind = g[1], side = side, s = s + g[2], x = side * (rules.PROPS[g[1]].x + g[3]), look = rnd() }
+				end
+			end
 			s = s + range(7, 16)
 		end
 	end

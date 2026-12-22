@@ -99,6 +99,7 @@ function init(self)
 end
 
 -- ----- What just happened -----
+local FX = { postbox = "dust", stool = "dust", pot = "dust", gas = "sparks" }
 local function react(self, e)
 	local st, me = self.state, self.me
 	local r = e.id and st.tuks[e.id]
@@ -121,8 +122,13 @@ local function react(self, e)
 		if mine then self.shake = math.max(self.shake, 0.14) end
 	elseif e.kind == "smash" then
 		street.smash(self.world, e.prop, r.v)
-		effect(self, st.layout.props[e.prop].kind == "postbox" and "dust" or "fruit", r, 1.0, 2.4)
-		if mine then self.shake = math.max(self.shake, 0.25); popup(self, "SMASH!", r, WHITE) end
+		local kind = st.layout.props[e.prop].kind
+		local big = rules.PROPS[kind].hurt >= 4
+		effect(self, FX[kind] or "fruit", r, big and 1.0 or 0.4, 2.4)
+		if mine then self.shake = math.max(self.shake, big and 0.25 or 0.1); if big then popup(self, "SMASH!", r, WHITE) end end
+	elseif e.kind == "cone" then
+		street.hit_hazard(self.world, e.hazard, e.v)
+		if mine then self.shake = math.max(self.shake, 0.1) end
 	elseif e.kind == "dog" or e.kind == "barrier" then
 		street.hit_hazard(self.world, e.hazard, r.v)
 	elseif e.kind == "go" then

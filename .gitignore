@@ -11,3 +11,6 @@ Thumbs.db
 *.log
 # Local Claude settings
 .claude/settings.local.json
+# Downloaded asset packs: free to use in the game, but the raw files must not be shared
+/third_party/
+/game/assets/packs/

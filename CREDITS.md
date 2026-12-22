@@ -25,3 +25,13 @@ The in-game Credits screen (press **C** on the title screen) lists these automat
 
 ## Defold version
 - Made with the Defold engine (defold.com), Defold License 1.0. The licence notice must ship with the game.
+
+## Downloaded packs (in `third_party/`, not in this repo)
+Free to use in the game, but their licences don't allow sharing the raw files, so Git ignores the folder.
+On a fresh clone, download them again from these pages.
+The sound packs aren't used in the game yet. From the street sampler the game uses the chai stall, stools, gas
+cylinder, water pot and cone; `tools/packs.mjs` converts them (or makes plain boxes if the pack isn't there).
+- Drive & Destroy SFX Lite by Rasterloom: https://rasterloom.itch.io/drive-destroy-sfx-lite (no credit required)
+- Cozy Vehicles & Garage SFX by Spaceyyy: https://hiimspaceyyy.itch.io/cozy-vehicles-sfx (credit appreciated)
+- Indian Street Low Poly Free Sampler by raerae_007: https://raerae-007.itch.io/indian-street-low-poly-free-sampler
+  (credit appreciated)
