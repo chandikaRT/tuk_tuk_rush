@@ -28,7 +28,7 @@ local auto = function(st) return sim.autopilot(st, st.tuks[1]) end
 local a, ta, off = race(7, auto)
 local b = race(7, auto)
 check("same seed, same race", a.tuks[1].x == b.tuks[1].x and a.tuks[5].s == b.tuks[5].s and a.seed == b.seed)
-check("autopilot finishes on the road", ta < 250 and off < 0.05, string.format("%.0f s, %.1f%% on the pavement", ta, off * 100))
+check("autopilot finishes on the road", ta < 250 and off < 0.01, string.format("%.0f s, %.1f%% on the pavement", ta, off * 100))
 -- Bends must punish carelessness: hold the gas without steering and you leave the road; steer flat out and you run wide
 local function widest(ctl)
 	local st, worst, out = sim.new(tr, 7, 1), 0, nil
@@ -40,7 +40,14 @@ local function widest(ctl)
 	return worst, out, st.t
 end
 local _, out = widest(function() return { gas = true, steer = 0 } end)
-check("not steering puts you off the road", out and out < 400, "off after " .. math.floor(out or -1) .. " m")
-local careful, _, tc = widest(auto)
-local wild, _, tw = widest(function(st) local c = auto(st); c.gas, c.brake = true, false; return c end)
-check("flat out runs wider than slowing down", wild > careful + 0.5, string.format("%.1f m wide in %.0f s, against %.1f m in %.0f s", wild, tw, careful, tc))
+check("without steering you go straight on, off the road", out and out < 200, "off after " .. math.floor(out or -1) .. " m; the first bend starts at 110 m")
+local careful, offc, tc = widest(auto)
+check("a good driver stays on the road", not offc, string.format("%.0f s, at most %.1f m from its line", tc, careful))
+local _, offw, tw = widest(function(st) local c = auto(st); c.gas, c.brake = true, false; return c end)
+check("flat out leaves the road in a tight bend", offw, string.format("off at %d m, %.0f s", offw or -1, tw))
+-- Holding the bars over turns the tuk, and straight road lets it settle again
+local st = sim.new(road.new({ { 2000, 0 } }), 3, 1); st.spawn_in, st.tuks[1].v, st.tuks[1].x = 1e9, 20, -3.75
+local r, t0 = st.tuks[1], 0
+while r.x < -1.4 and t0 < 200 do sim.step(st, { { gas = true, steer = r.x < -2.9 and 1 or 0 } }); t0 = t0 + 1 end
+for _ = 1, 150 do sim.step(st, { { gas = true, steer = 0 } }) end
+check("a lane change on the straight settles", t0 < 90 and math.abs(r.psi) < 0.02 and math.abs(r.x) < 4.9, string.format("%.2f s to cross, ends %.1f m from the middle", t0 / 60, r.x))

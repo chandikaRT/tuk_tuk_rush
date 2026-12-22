@@ -8,8 +8,12 @@ local M = {}
 M.STEP = 1 / 60
 M.T = {
 	road_half = 5, kerb = 7, ours = { -3.75, -1.25 }, oncoming = { 1.25, 3.75 },
-	steer = 5.5, steer_accel = 13, steer_release = 22, brake = 16, drag = 0.4, kerb_drag = 6,
-	bend_push = 0.5,          -- seconds of cornering force felt as sideways drift: v² × curvature × this
+	brake = 16, drag = 0.4, kerb_drag = 6,
+	turn = 1.5,                -- fastest turn in radians per second, at low speed
+	grip = 8,                  -- sideways grip in m/s²: at speed v the tightest turn is grip / v, so tight bends need braking
+	steer_in = 5, steer_out = 8,   -- how fast the handlebar moves over and back, per second
+	straighten = 1.8,          -- on straight road only, hands off the bars lines the tuk up again
+	scrub = 0.16,              -- speed lost to hard cornering
 }
 M.VEHICLES = {
 	bus = { w = 2.3, d = 11, speed = { 9, 13 } }, van = { w = 1.9, d = 4.8, speed = { 12, 17 } },
@@ -28,8 +32,8 @@ local function pick(st, t) return t[floor(rnd(st) * #t) + 1] end
 function M.new(track, seed, racers)
 	local st = { track = track, seed = seed or 1, t = 0, tuks = {}, traffic = {}, spawn_in = 1, next_id = 1 }
 	for i = 1, racers or 8 do
-		st.tuks[i] = { id = i, s = -floor((i - 1) / 2) * 5 - 2, x = i % 2 == 1 and -1.25 or -3.75, v = 0, vx = 0,
-			top = i == 1 and 24 or 24 * range(st, 0.84, 0.97), accel = 9, steer = 0 }
+		st.tuks[i] = { id = i, s = -floor((i - 1) / 2) * 5 - 2, x = i % 2 == 1 and -1.25 or -3.75, v = 0, psi = 0, bar = 0, turning = 0,
+			top = i == 1 and 24 or 24 * range(st, 0.84, 0.97), accel = 9 }
 	end
 	return st
 end
@@ -40,25 +44,41 @@ local function drive(st, r, ctl, dt)
 	r.v = r.v - T.drag * dt
 	if abs(r.x) > T.road_half - 0.3 then r.v = r.v - T.kerb_drag * dt end
 	r.v = clamp(r.v, 0, r.top * 1.05)
-	-- Sideways speed builds up and dies away (as in the web version)
-	local want = (ctl.steer or 0) * T.steer * clamp(r.v / 8, 0.3, 1)
-	local rate = (want == 0 or sign(want) ~= sign(r.vx)) and T.steer_release or T.steer_accel
-	r.vx = r.vx + clamp(want - r.vx, -rate * dt, rate * dt)
-	-- In a bend the tuk drifts to the outside; the faster you go, the harder you must steer (or brake)
+	-- Steering turns the tuk itself: psi is its heading compared with the road's (positive = pointing right).
+	local want = clamp(ctl.steer or 0, -1, 1)
+	local rate = (abs(want) < abs(r.bar) or sign(want) ~= sign(r.bar)) and T.steer_out or T.steer_in
+	r.bar = r.bar + clamp(want - r.bar, -rate * dt, rate * dt)
+	local limit = M.turn_limit(r.v)
+	r.turning = r.bar * limit * clamp(r.v / 4, 0, 1)
 	local k = road.curvature(st.track, r.s)
-	r.drift = -k * r.v * r.v * T.bend_push
-	r.x = r.x + (r.vx + r.drift) * dt
+	if want == 0 and abs(k) < 0.002 then r.turning = r.turning - r.psi * T.straighten end
+	r.v = max(0, r.v - abs(r.turning) * r.v * T.scrub * dt)
+	-- Drive where the tuk points. The road turns away underneath it; nobody follows a bend without steering.
+	local along = r.v * math.cos(r.psi) * dt / (1 - k * r.x)
+	r.s, r.x = r.s + along, r.x + r.v * math.sin(r.psi) * dt
+	r.psi = clamp(r.psi + r.turning * dt - k * along, -1.2, 1.2)
+	-- Shopfronts: scrape along them, losing speed for how squarely you hit
 	local lim = T.kerb - 0.9
-	if abs(r.x) > lim then r.x, r.vx = sign(r.x) * lim, 0 end
-	r.steer = r.vx / T.steer
-	r.s = r.s + r.v * dt / (1 - k * r.x)          -- the inside of a bend is shorter
+	if abs(r.x) > lim then
+		r.x = sign(r.x) * lim
+		if sign(r.psi) == sign(r.x) then
+			r.v = r.v * (1 - 0.8 * abs(math.sin(r.psi)))
+			r.psi = -sign(r.x) * 0.06
+			r.bar = 0
+		end
+	end
 end
+
+function M.turn_limit(v) return min(T.turn, T.grip / max(v, 1)) end
 
 -- Simple driver for the other tuks (and the player's autopilot): hold a line, overtake, lift for tight bends.
 function M.autopilot(st, r)
-	local tightest = 0
-	for d = 0, 40, 10 do tightest = max(tightest, abs(road.curvature(st.track, r.s + d))) end
-	local vmax = tightest > 0 and math.sqrt(4.2 / T.bend_push / tightest) or 99
+	-- Fastest speed now that still lets us brake in time for every bend in view
+	local vmax = 99
+	for d = 0, 70, 5 do
+		local k = abs(road.curvature(st.track, r.s + d))
+		if k > 0.001 then vmax = min(vmax, math.sqrt(0.72 * T.grip / k + 2 * 9 * d)) end
+	end
 	local best, cost = r.x, 1e9
 	for lane = -4, 4, 1 do
 		local c = abs(lane - r.x) * 0.25 + (lane > 0 and 2 or 0) + abs(lane + 1.25 + (r.id % 3) * 1.2) * 0.12
@@ -76,7 +96,12 @@ function M.autopilot(st, r)
 		end
 		if c < cost then best, cost = lane, c end
 	end
-	return { gas = r.v < vmax, brake = r.v > vmax + 2, steer = clamp(best - r.x - r.vx * 0.22 - (r.drift or 0) * 0.25, -1, 1) }
+	-- Aim at a point down the chosen lane, plus the turn the bend itself needs
+	local ahead = 7 + r.v * 0.55
+	local k = road.curvature(st.track, r.s + r.v * 0.12)
+	local aim = clamp(math.atan2(best - r.x, ahead), -0.3, 0.3)
+	local need = k * r.v + (aim - r.psi) * 3
+	return { gas = r.v < vmax, brake = r.v > vmax + 1.5, steer = clamp(need / M.turn_limit(r.v), -1, 1) }
 end
 
 local function traffic(st, dt, from, to)
