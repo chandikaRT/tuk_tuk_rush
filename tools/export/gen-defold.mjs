@@ -33,7 +33,7 @@ quad('quad_screen', [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [0, 0, 1])
 const model = (name, material, textures) => `mesh: "/assets/gen/${name}.glb"\nname: "{{NAME}}"\nmaterials {\n  name: "paint"\n  material: "/render/materials/${material}.material"\n${textures.map(([s, t]) => `  textures {\n    sampler: "${s}"\n    texture: "/assets/gen/${t}.png"\n  }\n`).join('')}}\n`;
 const read = f => JSON.parse(fs.readFileSync(path.join(GEN, f), 'utf8')).models;
 // The street and the tuk come from exporter.js, the traffic from vehicles.js
-const models = [...read('manifest.json').filter(m => m.type !== 'vehicle'), ...read('traffic.json')];
+const models = [...read('manifest.json').filter(m => m.type !== 'vehicle'), ...read('traffic.json'), ...read('garage.json')];
 const cat = { building: [], prop: [], decor: [], vehicle: [], hazard: [] };
 // What belongs to one route is only loaded when that route is (render/street.lua)
 const byRoute = new Set(models.filter(m => m.route).map(m => m.name));
@@ -56,4 +56,6 @@ for (const t of ['galle', 'marine', 'pettah']) {
   const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/routes', t + '.json'), 'utf8'));
   write(path.join(DATA, `street_${t}.lua`), head + `-- ${p._source}\n-- ${p._road}. left/right: { start m, frontage m, floors (0 = unknown), kind, setback m }\nreturn ${lua({ length: p.length, left: p.left, right: p.right, landmarks: p.landmarks, rail: p.rail })}\n`);
 }
+const shapes = fs.readdirSync(GEN).filter(f => /^ui_.*\.png$/.test(f));
+write(path.join(GEN, 'ui.atlas'), shapes.map(f => `images {\n  image: "/assets/gen/${f}"\n}\n`).join('') + 'margin: 2\nextrude_borders: 2\n');
 console.log(`${models.length} models, ${objs.length} factories`);

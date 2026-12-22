@@ -1,0 +1,7 @@
+font: "/assets/fonts/Roboto-Black.ttf"
+material: "/builtins/fonts/font-df.material"
+size: 48
+outline_alpha: 1.0
+outline_width: 4.0
+output_format: TYPE_DISTANCE_FIELD
+characters: " !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\302\267\303\227\342\210\222\342\200\223\342\200\246"

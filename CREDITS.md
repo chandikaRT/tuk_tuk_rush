@@ -34,6 +34,9 @@ The in-game Credits screen (press **C** on the title screen) lists these automat
 - Built-in sounds are synthesised in code.
 - Add any downloaded sound credits here and in `assets/sounds/sounds.json` → `_credits`.
 
+## Fonts
+- Roboto Black and Bold (`game/assets/fonts/`) by Google, Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
 ## Defold version
 - Its credits screen (**C** on the title screen) comes from `game/data/credits.lua`.
 - Made with the Defold engine (defold.com), Defold License 1.0. The licence notice must ship with the game.

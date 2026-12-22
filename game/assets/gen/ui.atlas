@@ -1,0 +1,53 @@
+images {
+  image: "/assets/gen/ui_body.png"
+}
+images {
+  image: "/assets/gen/ui_coin.png"
+}
+images {
+  image: "/assets/gen/ui_dot.png"
+}
+images {
+  image: "/assets/gen/ui_engine.png"
+}
+images {
+  image: "/assets/gen/ui_exhaust.png"
+}
+images {
+  image: "/assets/gen/ui_key.png"
+}
+images {
+  image: "/assets/gen/ui_kick.png"
+}
+images {
+  image: "/assets/gen/ui_left.png"
+}
+images {
+  image: "/assets/gen/ui_lock.png"
+}
+images {
+  image: "/assets/gen/ui_panel.png"
+}
+images {
+  image: "/assets/gen/ui_right.png"
+}
+images {
+  image: "/assets/gen/ui_ring.png"
+}
+images {
+  image: "/assets/gen/ui_shade_side.png"
+}
+images {
+  image: "/assets/gen/ui_shade_title.png"
+}
+images {
+  image: "/assets/gen/ui_small.png"
+}
+images {
+  image: "/assets/gen/ui_springs.png"
+}
+images {
+  image: "/assets/gen/ui_tyres.png"
+}
+margin: 2
+extrude_borders: 2

@@ -110,5 +110,23 @@ for seed = from, to do
 end
 local two = race(from + 100, { { name = "A" }, { name = "B" } })
 check("two human players", two.phase == "results" and (two.tuks[2].finished or two.tuks[2].wrecked))
+-- Upgrades
+local garage = require "sim.garage"
+local full, total = {}, 0
+for i, u in ipairs(garage.UPGRADES) do
+	check(u.name, garage.effect({}, i) ~= select(2, garage.effect({}, i)), garage.effect({}, i) .. "  >  " .. select(2, garage.effect({}, i)))
+	full[u.id] = garage.LEVELS; for _, c in ipairs(u.costs) do total = total + c end
+end
+check("nothing left to buy when full", garage.cost(full, 1) == nil and select(2, garage.effect(full, 1)) == nil, "everything costs Rs " .. total)
+for _, set in ipairs({ { "half", 2 }, { "full", 5 } }) do
+	local levels = {}; for _, u in ipairs(garage.UPGRADES) do levels[u.id] = set[2] end
+	local wins, out, t = 0, 0, 0
+	for seed = from, to do
+		local st = race(seed, { { stats = garage.stats(levels) } })
+		if st.tuks[1].wrecked then out = out + 1 elseif sim.position(st, st.tuks[1]) == 1 then wins = wins + 1 end
+		t = t + (st.tuks[1].finish_t or 0)
+	end
+	print(string.format("with %s upgrades: won %d of %d, wrecked %d", set[1], wins, to - from + 1, out))
+end
 print("places: " .. table.concat(places, " "))
 os.exit(failed == 0 and 0 or 1)

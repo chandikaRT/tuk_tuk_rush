@@ -824,6 +824,26 @@ embedded_components {
   data: "prototype: \"/assets/gen/t_bike_3.go\"\n"
 }
 embedded_components {
+  id: "mod_pipe1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mod_pipe1.go\"\n"
+}
+embedded_components {
+  id: "mod_pipe2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mod_pipe2.go\"\n"
+}
+embedded_components {
+  id: "mod_bar1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mod_bar1.go\"\n"
+}
+embedded_components {
+  id: "mod_bar2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mod_bar2.go\"\n"
+}
+embedded_components {
   id: "shadow"
   type: "factory"
   data: "prototype: \"/assets/gen/shadow.go\"\n"

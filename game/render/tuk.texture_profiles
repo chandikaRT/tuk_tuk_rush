@@ -1,3 +1,4 @@
+path_settings { path: "/assets/gen/ui.atlas" profile: "Default" }
 path_settings { path: "/assets/gen/**" profile: "World" }
 path_settings { path: "**" profile: "Default" }
 profiles {

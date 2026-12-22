@@ -125,7 +125,7 @@ local function drive(st, r, ctl, dt)
 	if ctl.gas then r.v = r.v + r.stats.accel * (1 - r.v / r.top) * dt end
 	if ctl.brake then r.v = r.v - T.brake * dt end
 	r.v = r.v - T.drag * dt
-	if abs(r.x) > T.road_half - 0.3 then r.v = r.v - T.kerb_drag * dt end
+	if abs(r.x) > T.road_half - 0.3 then r.v = r.v - T.kerb_drag * r.stats.kerb * dt end
 	r.v = clamp(r.v, 0, r.top * 1.05)
 	-- Steering turns the tuk itself: psi is its heading compared with the road's (positive = pointing right).
 	local want = clamp(ctl.steer or 0, -1, 1)

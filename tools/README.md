@@ -54,6 +54,7 @@ unzip it into `third_party/indian-street-sampler/`.
 ## Testing
 
 - `luajit tests/run.lua 1 20 marine` checks the rules and runs races with seeds 1 to 20 on a route (Pettah if left out); `tests/causes.lua 1 20` shows where damage comes from.
-- On the web: `?auto` (autopilot), `?start=2500` (metres down the road), `?seed=5` (repeat the same race), `?route=marine`. In a race, T toggles the autopilot.
+- On the web: `?auto` (autopilot), `?start=2500` (metres down the road), `?seed=5` (repeat the same race), `?route=marine`.
+  Only on this computer: `?wallet=5000`, and `?count` makes autopilot and part-way races pay out and unlock. In a race, T toggles the autopilot.
 - On Windows the same are `--config=tuk.autopilot=1`, `--config=tuk.start=2500`, `--config=tuk.seed=5` and `--config=tuk.route=marine`.
 - Races driven by the autopilot or started part-way don't pay into the wallet.

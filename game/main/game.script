@@ -3,6 +3,7 @@
 local road, sim, rules, tracks = require "sim.road", require "sim.sim", require "sim.rules", require "data.tracks"
 local street, catalog, hud, audio = require "render.street", require "data.catalog", require "main.shared", require "render.audio"
 local online, lobby, link = require "net.online", require "main.lobby", require "net.link"
+local garage = require "sim.garage"
 
 local PAINTS = {}
 for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a", "2a9d8f", "c9ccd1" }) do
@@ -24,6 +25,7 @@ end
 local function unmake(o)
 	go.delete(o.id); go.delete(o.shadow)
 	if o.leg then go.delete(o.leg) end
+	for _, m in ipairs(o.mods or {}) do go.delete(m) end
 	if o.smoke then go.delete(o.smoke) end
 end
 -- y = height, yaw = turned from the road's direction, roll = leaning (positive = to the left),
@@ -52,6 +54,26 @@ end
 local function popup(self, text, r, colour, size)
 	if math.abs(r.s - self.me.s) > 60 then return end
 	table.insert(hud.popups, { text = text, r = r, colour = colour, size = size or 1 })
+end
+
+-- ----- The garage's work on your tuk -----
+-- What it can do, and the parts you can see: exhaust pipes, a bull bar, side rails
+local function fit(self)
+	local lv, o = self.levels, self.tuks[self.me.id]
+	for _, m in ipairs(o.mods or {}) do go.delete(m) end
+	o.mods, o.lift = {}, 0
+	if self.net then return end
+	self.me.stats = garage.stats(lv)
+	self.me.top = self.me.stats.top
+	local engine, exhaust, body = lv.engine or 0, lv.exhaust or 0, lv.body or 0
+	local pipes, bar = engine >= 3 and 2 or (engine >= 1 or exhaust >= 1) and 1 or 0, body >= 3 and 2 or body >= 1 and 1 or 0
+	for _, name in ipairs({ pipes > 0 and "mod_pipe" .. pipes or "", bar > 0 and "mod_bar" .. bar or "" }) do
+		if name ~= "" then
+			local id = street.spawn(name)
+			go.set_parent(id, o.id); o.mods[#o.mods + 1] = id
+		end
+	end
+	o.lift = (lv.springs or 0) * 0.03
 end
 
 -- ----- Starting and ending a race -----
@@ -84,11 +106,22 @@ local function new_race(self, m)
 		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
 		self.tuks[i] = o
 	end
+	fit(self)
 	self.input.kick = nil                                  -- N or M typed in a name isn't a kick
 	self.acc, self.cam_h, self.roll, self.shake, self.paid = 0, nil, 0, 0, nil
 	hud.popups, hud.tags, hud.result = {}, {}, nil
 	if m and not self.tester then self.auto = false end      -- no autopilot against friends
 	self.used_auto = self.auto
+end
+-- In the garage only your own tuk is on show
+local function others(self, on)
+	for i, o in ipairs(self.tuks) do if o ~= self.tuks[self.me.id] then
+		msg.post(msg.url(nil, o.id, "model"), on and "enable" or "disable"); msg.post(msg.url(nil, o.shadow, "model"), on and "enable" or "disable")
+	end end
+end
+local function to_screen(self, name)
+	if hud.screen == "garage" then others(self, true); self.cam_h = nil elseif name == "garage" then others(self, false) end
+	hud.screen = name
 end
 local function leave_online(self)
 	lobby.leave()
@@ -96,7 +129,7 @@ local function leave_online(self)
 	hud.screen = "menu"
 end
 
-local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name, route = self.choice }) end
+local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name, route = self.choice, levels = self.levels, open = self.open, best = self.best }) end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
@@ -111,13 +144,20 @@ function init(self)
 		self.fixed_seed = tonumber(html5.run("(location.search.match(/seed=(\\d+)/)||[0,''])[1]"))
 	end
 	local saved = sys.load(SAVE)
-	self.wallet = tonumber(saved.wallet) or 0
+	self.wallet, self.levels, self.best, self.open = tonumber(saved.wallet) or 0, saved.levels or {}, saved.best or {}, tonumber(saved.open) or 1
+	hud.garage = { sel = 1, t = -9 }
 	audio.mute(saved.muted == true)
 	hud.online.name = type(saved.name) == "string" and saved.name or ""
-	self.choice = tracks[saved.route or ""] and saved.route ~= "order" and saved.route or tracks.order[1]
+	self.choice = tracks.order[1]
+	for i, id in ipairs(tracks.order) do if id == saved.route and i <= self.open then self.choice = id end end
 	if html5 then
 		local asked = html5.run("(location.search.match(/route=([a-z]+)/)||[0,''])[1]")           -- testing: ?route=marine
 		for _, id in ipairs(tracks.order) do if asked == id then self.choice = id end end
+		-- testing on this computer only: ?wallet=5000 (not saved until you buy something)
+		local rich = html5.run("(/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname)&&location.search.match(/wallet=(\\d+)/)||[0,''])[1]")
+		self.wallet = tonumber(rich) or self.wallet
+		-- and ?count: races driven by the autopilot or started part-way pay out like any other
+		self.count = html5.run("/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname)&&/[?&]count/.test(location.search)") == "true"
 	else self.choice = sys.get_config_string("tuk.route", self.choice) end
 	new_race(self)
 	hud.screen = self.auto and "race" or "menu"
@@ -168,12 +208,23 @@ local function react(self, e)
 		if not self.paid then
 			self.paid = true
 			-- Races the autopilot drove, or test starts part-way, don't count
-			if not self.used_auto and (self.net or self.from == 0) then
+			if self.count or not self.used_auto and (self.net or self.from == 0) then
 				self.wallet = math.max(0, self.wallet + pay.net)
+				if not self.net and me.finish_t and not me.wrecked then
+					if not self.best[self.route] or me.finish_t < self.best[self.route] then self.best[self.route], pay.new_best = me.finish_t, true end
+					-- the top three open the next race
+					for i, id in ipairs(tracks.order) do
+						if id == self.route and pay.qualified then
+							local nxt = tracks.order[i + 1]
+							if nxt and i + 1 > self.open then self.open, pay.unlocked, self.choice = i + 1, tracks[nxt].name, nxt end
+							pay.champion = not nxt and pay.pos == 1
+						end
+					end
+				end
 				save(self)
 			end
 		end
-		pay.wallet, pay.time, pay.rows = self.wallet, me.finish_t, {}
+		pay.wallet, pay.time, pay.rows, pay.route = self.wallet, me.finish_t, {}, tracks[self.route].name
 		for i, o in ipairs(sim.standings(st)) do
 			pay.rows[i] = { name = o.name, me = o == me, paint = PAINTS[o.id], time = o.finish_t, out = o.wrecked }
 		end
@@ -200,6 +251,7 @@ local function draw_tuk(self, n, r, o, ahead, dt)
 	-- os, ox, op: what's left of the last correction from the server (net/online.lua)
 	local s = r.s + (r.os or 0) + r.v * math.cos(r.psi) * ahead
 	local x = r.x + (r.ox or 0) + (r.v * math.sin(r.psi) + r.shove) * ahead
+	y = y + (o.lift or 0)
 	local pos, body = place(self, o, s, x, y, -r.psi - (r.op or 0) - self.lean[n] * 0.07, roll, edge, 1.2)
 	-- Blink while protected after a crash
 	local hide = r.safe_t > 0 and not r.finished and math.floor(self.t * 12) % 2 == 1
@@ -221,6 +273,7 @@ end
 -- The camera chases the tuk, not the road: it swings round after the tuk turns, so in a corner you see the tuk
 -- lead, and if you don't steer you see the bend go past.
 local BACK, UP = 7, 4.2
+local aim
 local function draw_camera(self, me, ahead, dt)
 	local s = me.s + (me.os or 0) + me.v * math.cos(me.psi) * ahead
 	local bend = road.heading(self.track, s)
@@ -237,11 +290,15 @@ local function draw_camera(self, me, ahead, dt)
 	local pitch = math.atan2(1.0 - UP, 29)
 	local pos = vmath.vector3(ex + jolt(), UP + me.hop * 0.3 + jolt(), ez + jolt())
 	local rot = vmath.quat_rotation_y(-self.cam_h) * vmath.quat_rotation_x(pitch) * vmath.quat_rotation_z(self.roll)
+	aim(self, pos, rot, self.cam_h, pitch)
+end
+-- Points the camera and the sky, and remembers how to turn places into spots on the screen
+function aim(self, pos, rot, heading, pitch)
 	go.set_position(pos, "/camera")
 	go.set_rotation(rot, "/camera")
 	local w, h = window.get_size()
 	local tan_h = math.tan(FOV / 2)
-	go.set("/sky#model", "view", vmath.vector4(self.cam_h, -math.tan(pitch) / tan_h, tan_h * w / math.max(h, 1), tan_h))
+	go.set("/sky#model", "view", vmath.vector4(heading, -math.tan(pitch) / tan_h, tan_h * w / math.max(h, 1), tan_h))
 	-- Turns a world position into a place on screen, in pixels (nil if behind the camera), plus its distance
 	local back = vmath.conj(rot)
 	self.to_screen = function(p)
@@ -251,6 +308,16 @@ local function draw_camera(self, me, ahead, dt)
 	end
 end
 
+-- Round and round your tuk, which stands in the left of the picture
+local function garage_camera(self, me)
+	local x, z = road.to_world(self.track, me.s + 1.2, me.x)
+	local a = self.t * 0.35
+	local dx, dz = math.sin(a), math.cos(a)
+	local heading, pitch = math.atan2(-dx, dz) + 0.4, math.atan2(0.85 - 2.1, 5.2)
+	aim(self, vmath.vector3(x + dx * 5.2, 2.1, z + dz * 5.2), vmath.quat_rotation_y(-heading) * vmath.quat_rotation_x(pitch), heading, pitch)
+end
+
+local clicks                                  -- see the end of the file
 local function above(self, r, height)
 	local x, z = road.to_world(self.track, r.s + (r.os or 0) + 1.2, r.x + (r.ox or 0))
 	return self.to_screen(vmath.vector3(x, height, z))
@@ -258,6 +325,7 @@ end
 
 function update(self, dt)
 	dt = math.min(dt, 0.1)
+	clicks(self)
 	local st, me, i = self.state, self.me, self.input
 	if hud.screen ~= "pause" then self.t = self.t + dt end
 	local gone = lobby.update(dt, function(m) new_race(self, m); hud.screen = "race" end, function(line) if self.net then online.receive(self.net, line) end end)
@@ -304,10 +372,11 @@ function update(self, dt)
 		place(self, c, v.s + (v.os or 0) + v.v * ahead + shift, v.x + (v.ox or 0), 0, (v.dir < 0 and math.pi or 0) - math.atan2(v.lean or 0, math.max(math.abs(v.v), 4)) * v.dir, v.kind == "bike" and -(v.lean or 0) * v.dir * 0.16 or 0, 0, c.name == "tuk" and 1.2 or 0)
 	end
 	for id, c in pairs(self.cars) do if not seen[id] then unmake(c); self.cars[id] = nil end end
-	draw_camera(self, me, ahead, dt)
+	if hud.screen == "garage" then garage_camera(self, me) else draw_camera(self, me, ahead, dt) end
 	audio.update(st, me, self.net and hud.screen == "pause" and "race" or hud.screen, dt)
 
 	-- For the display
+	hud.levels, hud.best, hud.open, hud.choice, hud.garage.t = self.levels, self.best, self.open, self.choice, hud.garage.t - dt
 	hud.speed, hud.time, hud.damage, hud.auto, hud.count, hud.phase = me.v * 3.6, st.t, math.min(100, me.damage), self.auto, st.count, st.phase
 	hud.bend, hud.length, hud.wallet, hud.muted, hud.about, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, audio.muted, tracks[self.route].about, tracks[self.route].name
 	hud.pos, hud.field, hud.out, hud.done = sim.position(st, me), #st.tuks, me.wrecked, me.finished
@@ -340,49 +409,114 @@ function update(self, dt)
 	end
 end
 
--- The route before or after this one
-local function next_route(id, step)
+-- The route before or after this one, among the first `open`
+local function next_route(id, step, open)
 	local l = tracks.order
-	for i, r in ipairs(l) do if r == id then return l[(i - 1 + step) % #l + 1] end end
+	for i, r in ipairs(l) do if r == id then return l[clamp(i + step, 1, open or #l)] end end
 	return l[1]
 end
 
-local HOLD = { [hash("gas")] = "gas", [hash("brake")] = "brake", [hash("left")] = "left", [hash("right")] = "right" }
-function on_input(self, id, action)
-	local step = action.pressed and (id == hash("left") and -1 or id == hash("right") and 1)
-	if step and hud.screen == "menu" then
-		audio.play("click"); self.choice = next_route(self.choice, step); new_race(self); save(self)
-	elseif HOLD[id] and hud.screen ~= "online" then
-		if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end
-	elseif id ~= hash("text") and not action.pressed and not (id == hash("rub") and action.repeated) then return
-	elseif id == hash("kick_left") then self.input.kick = -1
-	elseif id == hash("kick_right") then self.input.kick = 1
-	elseif hud.screen == "online" then
-		local before = hud.online.step
-		if id == hash("text") then lobby.type(action.text)
-		elseif step and before == "room" then lobby.route(next_route(hud.online.route, step))
-		elseif id == hash("rub") then lobby.rub()
-		elseif id == hash("switch") then lobby.switch()
-		elseif id == hash("enter") or id == hash("ok") and before == "room" then audio.play("click"); lobby.enter(self.choice); save(self)
-		elseif id == hash("back") then audio.play("click"); if before == "form" then hud.screen = "menu" else lobby.leave() end end
-	elseif id == hash("text") or id == hash("rub") or id == hash("switch") then return
-	elseif id == hash("friends") then
-		if hud.screen == "menu" then audio.play("click"); lobby.open(); hud.screen = "online" end
-	elseif self.net and hud.screen ~= "race" and (id == hash("restart") or hud.screen == "results" and id == hash("back")) then leave_online(self)
-	elseif self.net and hud.screen == "results" then if id == hash("ok") or id == hash("enter") then lobby.enter() end
-	elseif self.net and (id == hash("restart") or id == hash("auto") and not self.tester) then return
-	elseif hud.screen == "credits" then
-		if id == hash("credits") or id == hash("ok") or id == hash("enter") or id == hash("back") then audio.play("click"); hud.screen = "menu" end
-	elseif id == hash("credits") then
-		if hud.screen == "menu" then audio.play("click"); hud.screen = "credits" end
-	elseif id == hash("mute") then audio.mute(not audio.muted); save(self)
-	elseif id == hash("auto") then self.auto = not self.auto; self.used_auto = true
-	elseif id == hash("ok") or id == hash("enter") then
-		audio.play("click")
-		if hud.screen == "menu" or hud.screen == "pause" then hud.screen = "race"
-		elseif hud.screen == "results" then new_race(self); hud.screen = "race" end
-	elseif id == hash("pause") or id == hash("back") then
-		if hud.screen == "race" then hud.screen = "pause" elseif hud.screen == "pause" then hud.screen = "race" end
-	elseif id == hash("restart") and hud.screen ~= "menu" then new_race(self); hud.screen = "race"
+local function choose(self, id)
+	if id == self.choice then audio.play("click", 1, 0, 0.6) return end
+	audio.play("click"); self.choice = id; new_race(self); save(self)
+end
+
+local function buy(self, i)
+	local g, u, cost = hud.garage, garage.UPGRADES[i], garage.cost(self.levels, i)
+	g.sel, g.i, g.good, g.t = i, i, false, 0.7
+	if not cost then g.msg = u.name .. " is already the best there is"
+	elseif self.wallet < cost then g.msg = "You need Rs " .. cost - self.wallet .. " more for that"
+	else
+		self.wallet = self.wallet - cost
+		self.levels[u.id] = (self.levels[u.id] or 0) + 1
+		g.good, g.msg = true, u.name .. ": level " .. self.levels[u.id]
+		fit(self); save(self); audio.play("cash")
+		return
 	end
+	audio.play("click", 1, 0, 0.5)
+end
+
+-- Everything the menus can do, from a key or a click
+local ACT = {}
+function ACT.race(self) audio.play("click"); to_screen(self, "race") end
+function ACT.friends(self) audio.play("click"); lobby.open(); to_screen(self, "online") end
+function ACT.garage(self)
+	if self.net then return end
+	audio.play("click")
+	if hud.screen == "results" then new_race(self) end
+	hud.garage.t = -9
+	to_screen(self, "garage")
+end
+function ACT.credits(self) audio.play("click"); to_screen(self, "credits") end
+function ACT.mute(self) audio.mute(not audio.muted); save(self) end
+function ACT.menu(self)
+	audio.play("click")
+	if self.net then leave_online(self) return end
+	if hud.screen == "pause" or hud.screen == "results" then new_race(self) end
+	to_screen(self, "menu")
+end
+function ACT.choose(self, i) if i <= self.open then choose(self, tracks.order[i]) else audio.play("click", 1, 0, 0.5) end end
+function ACT.resume(self) audio.play("click"); hud.screen = "race" end
+function ACT.restart(self) if self.net then ACT.menu(self) else new_race(self); hud.screen = "race" end end
+function ACT.again(self)
+	audio.play("click")
+	if self.net then lobby.enter() else new_race(self); hud.screen = "race" end
+end
+function ACT.buy(self, i) buy(self, i) end
+function ACT.go(self) audio.play("click"); lobby.enter(self.choice); save(self) end
+function ACT.leave(self) audio.play("click"); if hud.online.step == "form" then to_screen(self, "menu") else lobby.leave() end end
+function ACT.field(self, name) hud.online.field = name end
+function ACT.route(self, step) lobby.route(next_route(hud.online.route, step)) end
+
+-- Which key does what on which screen
+local KEYS = {
+	menu = { ok = "race", enter = "race", friends = "friends", garage = "garage", credits = "credits", mute = "mute" },
+	garage = { back = "menu", garage = "menu", mute = "mute" },
+	credits = { credits = "menu", ok = "menu", enter = "menu", back = "menu" },
+	pause = { ok = "resume", enter = "resume", pause = "resume", restart = "restart", back = "menu", mute = "mute" },
+	results = { ok = "again", enter = "again", garage = "garage", back = "menu", restart = "again", mute = "mute" },
+	race = { mute = "mute" },
+}
+local BY_HASH = {}
+for screen, l in pairs(KEYS) do BY_HASH[screen] = {}; for k, what in pairs(l) do BY_HASH[screen][hash(k)] = what end end
+local MOVE = { [hash("left")] = { -1, 0 }, [hash("right")] = { 1, 0 }, [hash("gas")] = { 0, -1 }, [hash("brake")] = { 0, 1 } }
+local HOLD = { [hash("gas")] = "gas", [hash("brake")] = "brake", [hash("left")] = "left", [hash("right")] = "right" }
+
+local function typing(self, id, action)
+	local form = hud.online.step == "form"
+	if id == hash("text") then lobby.type(action.text)
+	elseif id == hash("rub") then lobby.rub()
+	elseif id == hash("switch") then lobby.switch()
+	elseif id == hash("enter") or id == hash("ok") and not form then ACT.go(self)
+	elseif id == hash("back") then ACT.leave(self)
+	elseif not form and (id == hash("left") or id == hash("right")) then ACT.route(self, MOVE[id][1]) end
+end
+
+clicks = function(self)
+	for _, c in ipairs(hud.clicks) do ACT[c[1]](self, c[2]) end
+	hud.clicks = {}
+end
+
+function on_input(self, id, action)
+	-- Driving keys count from the moment they're pressed, whatever is on screen
+	if HOLD[id] then if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end end
+	if id ~= hash("text") and not action.pressed and not (id == hash("rub") and action.repeated) then return end
+	local screen = hud.screen
+	if screen == "online" then typing(self, id, action) return end
+	local step = MOVE[id]
+	if screen == "race" then
+		if id == hash("kick_left") then self.input.kick = -1 elseif id == hash("kick_right") then self.input.kick = 1
+		elseif id == hash("pause") or id == hash("back") then hud.screen = "pause"
+		elseif id == hash("restart") and not self.net then ACT.restart(self) end
+	elseif screen == "menu" and step and step[1] ~= 0 then choose(self, next_route(self.choice, step[1], self.open))
+	elseif screen == "garage" then
+		local g = hud.garage
+		if step then
+			local col, row = (g.sel - 1) % 2, math.floor((g.sel - 1) / 2)
+			g.sel = clamp(row + step[2], 0, 2) * 2 + clamp(col + step[1], 0, 1) + 1
+		elseif id == hash("ok") or id == hash("enter") then buy(self, g.sel) end
+	end
+	if id == hash("auto") and (screen == "race" or screen == "menu") and (not self.net or self.tester) then self.auto = not self.auto; self.used_auto = true end
+	local what = BY_HASH[screen] and BY_HASH[screen][id]
+	if what then ACT[what](self) end
 end

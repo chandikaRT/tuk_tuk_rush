@@ -1,136 +1,263 @@
--- The race display: everything on screen that isn't the 3D world. Reads main/shared.lua every frame.
-local credits, tracks = require "data.credits", require "data.tracks"
+-- Everything on screen that isn't the 3D world, in the style of the web version. Reads main/shared.lua every frame;
+-- clicks go into hud.clicks for main/game.script. Positions are on a 1280 x 720 page with y going down.
+local credits, tracks, garage = require "data.credits", require "data.tracks", require "sim.garage"
 local hud = require "main.shared"
 local V3, V4 = vmath.vector3, vmath.vector4
-local DARK, PANEL = V4(0.12, 0.06, 0.10, 0.62), V4(1, 0.97, 0.92, 0.96)
-local INK, GREY, YELLOW, RED, GREEN, WHITE = V4(0.16, 0.08, 0.13, 1), V4(0.5, 0.43, 0.4, 1), V4(0.96, 0.77, 0.27, 1), V4(0.91, 0.26, 0.23, 1), V4(0.36, 0.84, 0.36, 1), V4(1)
+local function hex(c, a) return V4(tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255, a or 1) end
+local DARK, SHADE, PAPER = hex("18141e", 0.72), hex("28101e"), hex("fff8eb", 0.97)
+local INK, GREY, BROWN, SAND = hex("2a1420"), hex("8a7a70"), hex("6b5d55"), hex("e6dccb")
+local YELLOW, RED, GREEN, TEAL, PEACH, WHITE, NONE = hex("f6c445"), hex("e8433a"), hex("1a8a5a"), hex("1aa39a"), hex("fbd38d"), V4(1), V4(0)
+local CRIMSON, LIME = hex("b3122e"), hex("5bd65b")
+local DOT = " \194\183 "
 local NAMES = { "st", "nd", "rd" }
 local function ordinal(n) return n .. (NAMES[n] or "th") end
 local function clock(t) return string.format("%d:%04.1f", math.floor(t / 60), t % 60) end
+local L, R, C = gui.PIVOT_W, gui.PIVOT_E, gui.PIVOT_CENTER
+local AX, AY = { l = gui.ANCHOR_LEFT, r = gui.ANCHOR_RIGHT }, { t = gui.ANCHOR_TOP, b = gui.ANCHOR_BOTTOM }
+local BASE = { black = 48, bold = 32 }
 
-local X = { l = gui.ANCHOR_LEFT, r = gui.ANCHOR_RIGHT }
-local Y = { t = gui.ANCHOR_TOP, b = gui.ANCHOR_BOTTOM }
-local function box(x, y, w, h, colour, ax, ay, parent, pivot)
-	local n = gui.new_box_node(V3(x, y, 0), V3(w, h, 0))
-	gui.set_color(n, colour)
-	if pivot then gui.set_pivot(n, pivot) end
-	if ax then gui.set_xanchor(n, X[ax] or gui.ANCHOR_NONE) end
-	if ay then gui.set_yanchor(n, Y[ay] or gui.ANCHOR_NONE) end
-	if parent then gui.set_parent(n, parent) end
+-- p: the page a node belongs to (nil for the race display, which clings to the window's edges: ax l/r, ay t/b)
+local function put(n, p, x, y, ax, ay)
+	if p then gui.set_parent(n, p); gui.set_position(n, V3(x - 640, 360 - y, 0)) else gui.set_position(n, V3(x, 720 - y, 0)) end
+	if ax then gui.set_xanchor(n, AX[ax]) end
+	if ay then gui.set_yanchor(n, AY[ay]) end
 	return n
 end
-local function text(x, y, str, scale, colour, pivot, ax, ay, parent, plain)
-	local n = gui.new_text_node(V3(x, y, 0), str)
-	gui.set_font(n, "hud")
-	gui.set_scale(n, V3(scale, scale, 1))
-	gui.set_color(n, colour)
-	gui.set_outline(n, plain and V4(0) or V4(0.16, 0.08, 0.12, 1))
-	gui.set_pivot(n, pivot or gui.PIVOT_CENTER)
-	if ax then gui.set_xanchor(n, X[ax] or gui.ANCHOR_NONE) end
-	if ay then gui.set_yanchor(n, Y[ay] or gui.ANCHOR_NONE) end
-	if parent then gui.set_parent(n, parent) end
-	return n
+local function shape(p, name, x, y, w, h, colour, pivot, ax, ay, slice)
+	local n = gui.new_box_node(V3(0), V3(w, h, 0))
+	gui.set_size_mode(n, gui.SIZE_MODE_MANUAL)
+	if name then
+		gui.set_texture(n, "ui"); gui.play_flipbook(n, "ui_" .. name); gui.set_size(n, V3(w, h, 0))
+		local s = slice or name == "panel" and 20 or name == "ring" and 20 or name == "small" and 10 or name == "key" and 12
+		if s then s = math.min(s, w / 2, h / 2); gui.set_slice9(n, V4(s, s, s, s)) end
+	end
+	gui.set_color(n, colour or WHITE)
+	gui.set_pivot(n, pivot or C)
+	return put(n, p, x, y, ax, ay)
 end
-local W, E, C = gui.PIVOT_W, gui.PIVOT_E, gui.PIVOT_CENTER
+local function text(p, str, x, y, size, colour, pivot, font, outline, ax, ay)
+	font = font or "bold"
+	local n = gui.new_text_node(V3(0), str)
+	gui.set_font(n, font)
+	local s = size / BASE[font]
+	gui.set_scale(n, V3(s, s, 1))
+	gui.set_color(n, colour or WHITE)
+	gui.set_outline(n, outline and INK or NONE)
+	gui.set_shadow(n, NONE)
+	gui.set_pivot(n, pivot or C)
+	return put(n, p, x, y, ax, ay)
+end
+-- A page of the menu: an empty node in the middle of the screen, with a shade behind it that fills the window
+local function page(self, name, shade, colour)
+	local s = shape(nil, shade, 640, 360, 1280, 720, colour)
+	gui.set_adjust_mode(s, gui.ADJUST_STRETCH)
+	local p = gui.new_box_node(V3(640, 360, 0), V3(1))
+	gui.set_color(p, NONE)
+	self.pages[name] = { s, p }
+	return p
+end
+local function hot(self, screen, node, what, n) self.hot[#self.hot + 1] = { screen = screen, node = node, what = what, n = n } end
+-- White key caps in a row with a word underneath
+local function keys(p, caps, label, x, y)
+	local widths, total = {}, -6
+	for i, k in ipairs(caps) do widths[i] = math.max(40, #k * 11 + 20); total = total + widths[i] + 6 end
+	local at = x - total / 2
+	for i, k in ipairs(caps) do
+		shape(p, "key", at + widths[i] / 2, y, widths[i], 40)
+		text(p, k, at + widths[i] / 2, y - 2, 18, INK)
+		at = at + widths[i] + 6
+	end
+	if label then text(p, label, x, y + 36, 16) end
+end
+-- A big button: key cap and words
+local function button(self, p, screen, x, y, w, cap, label, what, colour)
+	local b = shape(p, "panel", x, y, w, 52, colour or PAPER)
+	local cw = math.max(36, #cap * 10 + 18)
+	local function on(n, dx) gui.set_parent(n, b); gui.set_position(n, V3(dx, 0, 0)); return n end
+	on(shape(p, "small", 0, 0, cw, 30, INK), -w / 2 + 14 + cw / 2)
+	on(text(p, cap, 0, 0, 15, WHITE), -w / 2 + 14 + cw / 2)
+	local t = on(text(p, label, 0, 0, 21, INK, C, "black"), (cw + 14) / 2)
+	hot(self, screen, b, what)
+	return t, b
+end
 
 function init(self)
-	-- Race
+	msg.post(".", "acquire_input_focus")
+	self.t, self.live, self.pages, self.hot = 0, {}, {}, {}
+
+	-- ----- The race -----
 	self.race = {}
 	local function r(n) self.race[#self.race + 1] = n; return n end
-	r(box(20, 700, 190, 78, DARK, "l", "t", nil, gui.PIVOT_NW))
-	self.pos = r(text(34, 661, "", 1.35, YELLOW, W, "l", "t"))
-	self.of = r(text(150, 654, "", 0.6, WHITE, W, "l", "t"))
-	r(box(640, 700, 560, 46, DARK, nil, "t", nil, gui.PIVOT_N))
-	r(box(640, 671, 500, 4, V4(1, 1, 1, 0.35), nil, "t"))
-	r(box(890, 677, 6, 22, WHITE, nil, "t"))
-	self.route = r(text(392, 690, "", 0.36, YELLOW, W, nil, "t"))
+	local TL, TR, BL, BR = gui.PIVOT_NW, gui.PIVOT_NE, gui.PIVOT_SW, gui.PIVOT_SE
+	r(shape(nil, "panel", 20, 18, 190, 78, DARK, TL, "l", "t"))
+	self.pos = r(text(nil, "", 36, 58, 56, YELLOW, L, "black", true, "l", "t"))
+	self.of = r(text(nil, "", 152, 66, 24, WHITE, L, "bold", false, "l", "t"))
+	r(shape(nil, "panel", 640, 18, 560, 50, DARK, gui.PIVOT_N, nil, "t"))
+	self.route = r(text(nil, "", 384, 33, 15, PEACH, L, "bold", false, nil, "t"))
+	r(shape(nil, "small", 640, 51, 512, 6, V4(1, 1, 1, 0.3), C, nil, "t", 3))
+	r(shape(nil, "small", 893, 45, 6, 24, WHITE, C, nil, "t", 3))
 	self.dots = {}
-	for i = 8, 1, -1 do self.dots[i] = r(box(390, 671, i == 1 and 18 or 11, i == 1 and 18 or 11, WHITE, nil, "t")) end
-	r(box(1260, 700, 170, 46, DARK, "r", "t", nil, gui.PIVOT_NE))
-	self.time = r(text(1246, 677, "", 0.75, WHITE, E, "r", "t"))
-	r(box(20, 20, 290, 46, DARK, "l", "b", nil, gui.PIVOT_SW))
-	r(text(34, 43, "TUK", 0.5, YELLOW, W, "l", "b"))
-	r(box(92, 43, 204, 16, V4(1, 1, 1, 0.2), "l", "b", nil, W))
-	self.hp = r(box(92, 43, 204, 16, GREEN, "l", "b", nil, W))
-	r(box(1260, 20, 210, 62, DARK, "r", "b", nil, gui.PIVOT_SE))
-	self.speed = r(text(1186, 51, "", 1.2, WHITE, E, "r", "b"))
-	r(text(1246, 44, "km/h", 0.42, YELLOW, E, "r", "b"))
-	self.bend = r(text(640, 610, "", 0.9, YELLOW, C, nil, "t"))
-	self.fps = r(text(1250, 636, "", 0.38, WHITE, E, "r", "t"))
+	for i = 8, 1, -1 do local s = i == 1 and 22 or 13; self.dots[i] = r(shape(nil, "dot", 390, 51, s, s, WHITE, C, nil, "t")) end
+	r(shape(nil, "panel", 1260, 18, 170, 50, DARK, TR, "r", "t"))
+	self.time = r(text(nil, "", 1242, 44, 30, WHITE, R, "bold", false, "r", "t"))
+	self.fps = r(text(nil, "", 1250, 82, 13, V4(1, 1, 1, 0.8), R, "bold", true, "r", "t"))
+	r(shape(nil, "panel", 20, 702, 300, 50, DARK, BL, "l", "b"))
+	r(text(nil, "TUK", 38, 678, 18, PEACH, L, "black", false, "l", "b"))
+	r(shape(nil, "small", 88, 677, 214, 18, V4(1, 1, 1, 0.22), L, "l", "b", 8))
+	self.hp = r(shape(nil, "small", 88, 677, 214, 18, LIME, L, "l", "b", 8))
+	r(shape(nil, "panel", 1260, 702, 200, 70, DARK, BR, "r", "b"))
+	self.speed = r(text(nil, "", 1184, 668, 50, WHITE, R, "black", false, "r", "b"))
+	r(text(nil, "km/h", 1244, 675, 17, PEACH, R, "bold", false, "r", "b"))
+	self.bend = r(text(nil, "", 640, 112, 34, YELLOW, C, "black", true, nil, "t"))
 	self.kick = {}
 	for side = -1, 1, 2 do
-		local b = r(box(640 + side * 250, 150, 130, 60, YELLOW))
-		text(0, 9, side < 0 and "< N" or "M >", 0.75, INK, C, nil, nil, b, true)
-		text(0, -17, "KICK", 0.34, INK, C, nil, nil, b, true)
+		local b = r(shape(nil, "panel", 640 + side * 240, 575, 120, 60, YELLOW))
+		local arrow = shape(nil, side < 0 and "left" or "right", 0, 0, 24, 24, INK)
+		gui.set_parent(arrow, b); gui.set_position(arrow, V3(side * 26, 8, 0))
+		local k, w = text(nil, side < 0 and "N" or "M", 0, 0, 28, INK, C, "black"), text(nil, "KICK", 0, 0, 13, INK)
+		gui.set_parent(k, b); gui.set_position(k, V3(-side * 8, 8, 0)); gui.set_parent(w, b); gui.set_position(w, V3(0, -17, 0))
 		self.kick[side] = b
 	end
 	self.tags = {}
 	for i = 1, 7 do
-		local b = r(box(0, 0, 112, 34, DARK))
-		self.tags[i] = { b = b, name = text(4, 6, "", 0.38, WHITE, C, nil, nil, b, true), stripe = box(-51, 5, 5, 16, WHITE, nil, nil, b), hp = box(-50, -11, 100, 5, GREEN, nil, nil, b, W) }
+		local b = r(shape(nil, "small", 0, 0, 112, 34, DARK))
+		local function on(n, x, y) gui.set_parent(n, b); gui.set_position(n, V3(x, y, 0)); return n end
+		self.tags[i] = { b = b, name = on(text(nil, "", 0, 0, 15), 4, 5), stripe = on(shape(nil, "dot", 0, 0, 11, 11), -46, 5), hp = on(shape(nil, nil, 0, 0, 100, 5, LIME, L), -50, -11) }
 	end
-	self.big = text(640, 430, "", 3, YELLOW)
-	self.sub = text(640, 350, "", 0.75, WHITE)
-	-- Menu and pause
-	self.menu = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.5))
-	self.m1 = text(0, 205, "", 2.4, YELLOW, C, nil, nil, self.menu)
-	self.pick = text(0, 60, "", 1.05, YELLOW, C, nil, nil, self.menu)
-	self.pick2 = text(0, 18, "", 0.5, WHITE, C, nil, nil, self.menu)
-	self.m2 = text(0, 112, "", 0.6, WHITE, C, nil, nil, self.menu)
-	self.m3 = text(0, -102, "", 0.54, WHITE, C, nil, nil, self.menu)
-	self.m4 = text(0, -225, "", 0.95, YELLOW, C, nil, nil, self.menu)
-	-- Racing with friends
-	self.online = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.72))
-	text(0, 265, "RACE WITH FRIENDS", 1.3, YELLOW, C, nil, nil, self.online)
-	self.form = box(0, 0, 1, 1, V4(0), nil, nil, self.online)
-	self.fields = {}
-	for i, f in ipairs({ { "name", "Your name" }, { "code", "Race code" } }) do
-		local y = 130 - (i - 1) * 90
-		text(-250, y, f[2], 0.65, WHITE, W, nil, nil, self.form)
-		self.fields[f[1]] = { b = box(120, y, 300, 62, PANEL, nil, nil, self.form), v = text(-10, y, "", 0.8, INK, W, nil, nil, self.form, true) }
+	self.big = text(nil, "", 640, 290, 140, YELLOW, C, "black", true)
+	self.sub = text(nil, "", 640, 385, 28, WHITE, C, "bold", true)
+
+	-- ----- Menu -----
+	local p = page(self, "menu", "shade_title", SHADE)
+	text(p, "TUK TUK", 640, 92, 96, YELLOW, C, "black", true)
+	text(p, "RUSH", 640, 178, 96, RED, C, "black", true)
+	text(p, "Race. Kick. Survive Colombo traffic.", 640, 243, 22)
+	self.cards = {}
+	for i, id in ipairs(tracks.order) do
+		local x, tr, km = 640 + (i - 2) * 284, tracks[id], 0
+		for _, s in ipairs(tr) do km = km + s[1] / 1000 end
+		local c = { id = id, ring = shape(p, "panel", x, 350, 272, 162, YELLOW), b = shape(p, "panel", x, 350, 262, 152, PAPER) }
+		text(p, "RACE " .. i, x - 112, 296, 14, GREY, L)
+		c.name = text(p, tr.name, x - 112, 325, 27, INK, L, "black")
+		text(p, string.format("%.1f km", km) .. DOT .. "difficulty", x - 112, 354, 15, BROWN, L)
+		for k = 1, 3 do shape(p, "dot", x + 6 + k * 14, 355, 9, 9, k <= i and RED or SAND) end
+		text(p, tr.about, x - 112, 376, 14, BROWN, L)
+		c.lock = shape(p, "lock", x - 104, 402, 18, 18, CRIMSON)
+		c.note = text(p, "", x - 112, 403, 15, TEAL, L)
+		hot(self, "menu", c.b, "choose", i)
+		self.cards[i] = c
 	end
-	self.go_hint = text(0, -70, "", 0.7, YELLOW, C, nil, nil, self.form)
-	text(0, -130, "TAB  other box      ESC  back", 0.5, WHITE, C, nil, nil, self.form)
-	self.room = box(0, 0, 1, 1, V4(0), nil, nil, self.online)
-	self.room_code = text(0, 165, "", 1.9, WHITE, C, nil, nil, self.room)
-	self.invite = text(0, 105, "", 0.45, WHITE, C, nil, nil, self.room)
-	self.room_route = text(0, 62, "", 0.75, YELLOW, C, nil, nil, self.room)
-	self.people = {}
-	for i = 1, 8 do self.people[i] = text(i % 2 == 1 and -250 or 40, 12 - math.floor((i - 1) / 2) * 44, "", 0.6, WHITE, W, nil, nil, self.room) end
-	self.room_hint = text(0, -165, "", 0.75, YELLOW, C, nil, nil, self.room)
-	text(0, -225, "Empty places are filled by computer rivals      ESC  leave", 0.45, WHITE, C, nil, nil, self.room)
-	self.net_text = text(0, -285, "", 0.55, YELLOW, C, nil, nil, self.online)
-	-- Credits
-	self.credits = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.88))
-	text(0, 310, "CREDITS", 1.3, YELLOW, C, nil, nil, self.credits)
-	for i, c in ipairs(credits) do
-		local y = 262 - (i - 1) * 36
-		if c[2] then text(-560, y, c[1], 0.5, WHITE, W, nil, nil, self.credits); text(560, y, c[2], 0.5, YELLOW, E, nil, nil, self.credits)
-		else text(0, y, c[1], 0.44, WHITE, C, nil, nil, self.credits) end
-	end
-	text(0, -315, "C  back", 0.7, WHITE, C, nil, nil, self.credits)
-	-- Results
-	self.results = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.6))
-	self.title = text(0, 285, "", 2, YELLOW, C, nil, nil, self.results)
-	local left, right = box(-250, 0, 470, 440, PANEL, nil, nil, self.results), box(250, 0, 470, 440, PANEL, nil, nil, self.results)
+	keys(p, { "W" }, "gas", 330, 482); keys(p, { "S" }, "brake", 420, 482); keys(p, { "A", "D" }, "steer", 535, 482)
+	keys(p, { "N", "M" }, "kick left / right", 692, 482); keys(p, { "P" }, "pause", 822, 482); keys(p, { "R" }, "restart", 912, 482)
+	text(p, "Finish in the top 3 to open the next race" .. DOT .. "knock rivals out for bonus cash" .. DOT .. "arrow keys work too", 640, 564, 16, PEACH)
+	button(self, p, "menu", 380, 632, 210, "SPACE", "RACE", "race", YELLOW)
+	button(self, p, "menu", 660, 632, 316, "F", "RACE WITH FRIENDS", "friends")
+	button(self, p, "menu", 930, 632, 190, "G", "GARAGE", "garage")
+	shape(p, "panel", 134, 42, 220, 42, DARK); shape(p, "coin", 48, 42, 24, 24)
+	self.wallet = text(p, "", 70, 43, 20, WHITE, L)
+	hot(self, "menu", shape(p, "panel", 1018, 42, 128, 42, DARK), "credits"); text(p, "C  credits", 1018, 43, 16, PEACH)
+	hot(self, "menu", shape(p, "panel", 1172, 42, 168, 42, DARK), "mute"); self.mute = text(p, "", 1172, 43, 16, PEACH)
+
+	-- ----- Pause -----
+	p = page(self, "pause", nil, hex("28101e", 0.62))
+	self.pause_title = text(p, "", 640, 210, 90, YELLOW, C, "black", true)
+	keys(p, { "W" }, "gas", 380, 340); keys(p, { "S" }, "brake", 470, 340); keys(p, { "A", "D" }, "steer", 585, 340)
+	keys(p, { "N", "M" }, "kick left / right", 742, 340); keys(p, { "O" }, "sound", 872, 340)
+	button(self, p, "pause", 400, 480, 250, "SPACE", "CARRY ON", "resume", YELLOW)
+	self.pause_r = button(self, p, "pause", 660, 480, 230, "R", "RESTART", "restart")
+	local _, esc = button(self, p, "pause", 890, 480, 190, "ESC", "MENU", "menu")
+	self.pause_menu = esc
+	self.pause_note = text(p, "", 640, 560, 20, PEACH)
+
+	-- ----- Results -----
+	p = page(self, "results", nil, hex("1e101a", 0.66))
+	self.title = text(p, "", 640, 78, 84, YELLOW, C, "black", true)
+	shape(p, "panel", 385, 350, 470, 420, PAPER); shape(p, "panel", 895, 350, 470, 420, PAPER)
 	self.rows = {}
 	for i = 1, 8 do
-		local y = 190 - (i - 1) * 54
-		self.rows[i] = { hl = box(0, y, 450, 48, V4(0.99, 0.89, 0.65, 1), nil, nil, left), pos = text(-215, y, "", 0.55, GREY, W, nil, nil, left, true), dot = box(-120, y, 18, 18, WHITE, nil, nil, left),
-			name = text(-98, y, "", 0.55, INK, W, nil, nil, left, true), time = text(215, y, "", 0.5, GREY, E, nil, nil, left, true) }
+		local y = 130 + i * 48
+		self.rows[i] = { hl = shape(p, "small", 385, y, 446, 44, hex("fde3a7")), pos = text(p, "", 178, y, 22, GREY, L, "black"), dot = shape(p, "dot", 250, y, 20, 20),
+			name = text(p, "", 272, y, 22, INK, L), time = text(p, "", 592, y, 20, BROWN, R) }
 	end
 	self.money = {}
 	for i = 1, 5 do
-		local y = 175 - (i - 1) * 58 - (i > 3 and 14 or 0)
-		self.money[i] = { l = text(-210, y, "", 0.5, GREY, W, nil, nil, right, true), v = text(210, y, "", 0.6, INK, E, nil, nil, right, true) }
+		local y = 140 + i * 50 + (i > 3 and 16 or 0)
+		self.money[i] = { l = text(p, "", 696, y, 21, GREY, L), v = text(p, "", 1094, y, 26, INK, R, "black") }
 	end
-	box(0, 26, 420, 2, V4(0.85, 0.8, 0.72, 1), nil, nil, right)
-	self.note = text(0, -160, "", 0.5, INK, C, nil, nil, right, true)
-	self.again = text(0, -262, "SPACE  race again", 0.8, WHITE, C, nil, nil, self.results)
-	self.t, self.live = 0, {}
+	shape(p, nil, 895, 324, 410, 2, SAND)
+	self.note = text(p, "", 895, 470, 21, GREEN); self.note2 = text(p, "", 895, 510, 19, hex("e07a1f"))
+	self.again = button(self, p, "results", 420, 632, 300, "SPACE", "", "again", YELLOW)
+	local _, g = button(self, p, "results", 700, 632, 220, "G", "GARAGE", "garage")
+	self.results_garage = g
+	button(self, p, "results", 930, 632, 190, "ESC", "MENU", "menu")
+
+	-- ----- Garage: the tuk turns on the left -----
+	p = page(self, "garage", "shade_side", hex("1e101a", 0.9))
+	text(p, "GARAGE", 150, 52, 58, YELLOW, C, "black", true)
+	shape(p, "panel", 1137, 48, 226, 46, DARK); shape(p, "coin", 1052, 48, 26, 26)
+	self.gwallet = text(p, "", 1076, 49, 22, WHITE, L)
+	self.parts = {}
+	for i, u in ipairs(garage.UPGRADES) do
+		local x, y = 626 + (i - 1) % 2 * 318, 100 + math.floor((i - 1) / 2) * 158          -- top left corner
+		local c = { ring = shape(p, "panel", x + 150, y + 70, 310, 150, YELLOW), b = shape(p, "panel", x + 150, y + 70, 300, 140, PAPER), pips = {}, x = x + 150 }
+		c.badge = shape(p, "small", x + 41, y + 41, 54, 54, INK)
+		shape(p, u.id, x + 41, y + 41, 44, 44, YELLOW)
+		text(p, u.name, x + 80, y + 26, 20, INK, L, "black"); text(p, u.about, x + 80, y + 47, 14, GREY, L)
+		for k = 1, garage.LEVELS do c.pips[k] = shape(p, nil, x + 92 + (k - 1) * 30, y + 66, 24, 8, SAND) end
+		c.now = text(p, "", x + 16, y + 94, 15, hex("4a3a34"), L); c.arrow = shape(p, "right", x + 22, y + 116, 12, 12, GREEN); c.next = text(p, "", x + 34, y + 116, 15, GREEN, L)
+		c.btn = shape(p, "small", x + 238, y + 112, 100, 32); c.cost = text(p, "", x + 238, y + 113, 17, WHITE, C, "black")
+		hot(self, "garage", c.b, "buy", i)
+		self.parts[i] = c
+	end
+	self.gmsg = text(p, "", 935, 594, 21)
+	button(self, p, "garage", 130, 664, 190, "ESC", "BACK", "menu")
+	text(p, "Arrow keys choose" .. DOT .. "SPACE buys" .. DOT .. "or click a card", 246, 664, 16, PEACH, L)
+	text(p, "Upgrades count against the computer. With friends, everyone drives the same tuk.", 935, 632, 15, PEACH)
+
+	-- ----- Racing with friends -----
+	p = page(self, "online", nil, hex("28101e", 0.7))
+	text(p, "RACE WITH FRIENDS", 640, 92, 60, YELLOW, C, "black", true)
+	self.form, self.room = {}, {}
+	local function f(n) self.form[#self.form + 1] = n; return n end
+	local function m(n) self.room[#self.room + 1] = n; return n end
+	self.fields = {}
+	for i, d in ipairs({ { "name", "Your name" }, { "code", "Race code" } }) do
+		local y = 150 + i * 80
+		f(text(p, d[2], 590, y, 26, WHITE, R))
+		self.fields[d[1]] = { b = f(shape(p, "panel", 770, y, 320, 60, PAPER)), v = f(text(p, "", 630, y, 30, INK, L, "black")) }
+		hot(self, "online", self.fields[d[1]].b, "field", d[1])
+	end
+	self.go_text, self.go_b = button(self, p, "online", 640, 420, 400, "ENTER", "", "go", YELLOW)
+	f(text(p, "Leave the code empty to start your own race, or type a friend's code to join theirs" .. DOT .. "TAB switches box", 640, 490, 17, PEACH))
+	m(shape(p, "panel", 640, 196, 300, 96, PAPER)); self.room_code = m(text(p, "", 640, 198, 72, INK, C, "black"))
+	self.invite = m(text(p, "", 640, 266, 18, WHITE))
+	self.arrows = {}
+	for _, d in ipairs({ { "left", -1 }, { "right", 1 } }) do local n = shape(p, d[1], 640 + d[2] * 190, 312, 30, 30, YELLOW); self.arrows[#self.arrows + 1] = n; hot(self, "online", n, "route", d[2]) end
+	self.room_route = m(text(p, "", 640, 312, 34, YELLOW, C, "black", true))
+	self.people = {}
+	for i = 1, 8 do
+		local x, y = i % 2 == 1 and 500 or 780, 372 + math.floor((i - 1) / 2) * 50
+		self.people[i] = { b = m(shape(p, "small", x, y, 266, 42, PAPER)), n = m(text(p, "", x, y + 1, 20, INK)) }
+	end
+	local _, start = button(self, p, "online", 640, 600, 330, "SPACE", "START THE RACE", "go", YELLOW)
+	self.start_b = start
+	self.room_hint = m(text(p, "", 640, 600, 24, WHITE, C, "bold", true))
+	button(self, p, "online", 130, 664, 190, "ESC", "BACK", "leave")
+	self.net_text = text(p, "", 640, 664, 20, PEACH)
+
+	-- ----- Credits -----
+	p = page(self, "credits", nil, hex("140c12", 0.8))
+	shape(p, "panel", 640, 345, 1000, 620, PAPER)
+	text(p, "Credits", 640, 70, 36, INK, C, "black")
+	for i, c in ipairs(credits) do
+		local y = 78 + i * 32
+		if c[2] then text(p, c[1], 180, y, 18, INK, L); text(p, c[2], 1100, y, 18, GREY, R) else text(p, c[1], 640, y, 15, GREY) end
+	end
+	button(self, p, "credits", 640, 688, 190, "C", "CLOSE", "menu")
 end
 
-local function health(v) return v > 0.5 and GREEN or v > 0.25 and YELLOW or RED end
+local function health(v) return v > 0.5 and LIME or v > 0.25 and YELLOW or RED end
+local function show(list, on) for _, n in ipairs(list) do gui.set_enabled(n, on) end end
 
 local function show_results(self, p)
 	gui.set_text(self.title, p.out and "WRECKED!" or p.pos == 1 and "YOU WIN!" or ordinal(p.pos) .. " PLACE")
@@ -138,61 +265,98 @@ local function show_results(self, p)
 	for i, row in ipairs(self.rows) do
 		local d = p.rows[i]
 		gui.set_enabled(row.hl, d.me)
-		gui.set_text(row.pos, d.out and "-" or ordinal(i))
+		gui.set_text(row.pos, d.out and "\226\128\147" or ordinal(i))
 		gui.set_color(row.dot, d.paint)
 		gui.set_text(row.name, d.name)
-		gui.set_text(row.time, d.time and clock(d.time) or d.out and "WRECKED" or "racing...")
-		gui.set_color(row.time, d.out and RED or GREY)
+		gui.set_text(row.time, d.time and clock(d.time) or d.out and "WRECKED" or "racing\226\128\166")
+		gui.set_color(row.time, d.out and CRIMSON or BROWN)
 	end
-	local lines = { { "Prize money", "Rs " .. p.prize }, { "Knockouts x " .. p.kos, "Rs " .. p.ko }, { "Repairs", "- Rs " .. p.repair, RED },
-		{ "Earned", (p.net < 0 and "- Rs " or "Rs ") .. math.abs(p.net), p.net < 0 and RED or V4(0.1, 0.54, 0.35, 1) }, { "Wallet", "Rs " .. p.wallet, V4(0.1, 0.64, 0.6, 1) } }
-	for i, l in ipairs(lines) do
-		gui.set_text(self.money[i].l, l[1]); gui.set_text(self.money[i].v, l[2]); gui.set_color(self.money[i].v, l[3] or INK)
+	local minus = "\226\136\146 Rs "
+	local lines = { { "Prize money", "Rs " .. p.prize }, { "Knockouts \195\151 " .. p.kos, "Rs " .. p.ko }, { "Repairs", minus .. p.repair, CRIMSON },
+		{ "Earned", (p.net < 0 and minus or "Rs ") .. math.abs(p.net), p.net < 0 and CRIMSON or GREEN }, { "Wallet", "Rs " .. p.wallet, TEAL } }
+	for i, l in ipairs(lines) do gui.set_text(self.money[i].l, l[1]); gui.set_text(self.money[i].v, l[2]); gui.set_color(self.money[i].v, l[3] or INK) end
+	gui.set_text(self.note, p.champion and "Champion of Colombo!" or p.unlocked and "Qualified! " .. p.unlocked .. " is open" or p.qualified and "Top three!" or "Finish in the top 3 to qualify")
+	gui.set_color(self.note, p.champion and CRIMSON or p.qualified and GREEN or GREY)
+	gui.set_text(self.note2, p.new_best and "New best time on " .. p.route .. "!" or "")
+end
+
+local function show_menu(self)
+	gui.set_text(self.wallet, "Rs " .. (hud.wallet or 0))
+	gui.set_text(self.mute, "O  sound " .. (hud.muted and "off" or "on"))
+	for i, c in ipairs(self.cards) do
+		local locked, best, on = i > hud.open, hud.best[c.id], c.id == hud.choice
+		gui.set_enabled(c.ring, on); gui.set_enabled(c.lock, locked)
+		local col = V4(PAPER); col.w = on and 0.98 or 0.78; gui.set_color(c.b, col)
+		gui.set_color(c.name, locked and GREY or INK)
+		gui.set_text(c.note, locked and "     Top 3 in race " .. (i - 1) .. " opens this" or best and "Best " .. clock(best) or "Not raced yet")
+		gui.set_color(c.note, locked and CRIMSON or TEAL)
 	end
-	gui.set_text(self.note, p.qualified and "Top three: qualified!" or "Finish in the top 3 to qualify")
+end
+
+local function show_garage(self)
+	local g = hud.garage
+	gui.set_text(self.gwallet, "Rs " .. (hud.wallet or 0))
+	for i, c in ipairs(self.parts) do
+		local level, cost = hud.levels[garage.UPGRADES[i].id] or 0, garage.cost(hud.levels, i)
+		local now, after = garage.effect(hud.levels, i)
+		local afford, bought, refused = cost and hud.wallet >= cost, g.i == i and g.good and g.t > 0, g.i == i and not g.good and g.t > 0
+		gui.set_enabled(c.ring, g.sel == i)
+		gui.set_color(c.ring, refused and RED or YELLOW)
+		gui.set_color(c.b, bought and hex("ffecaa") or PAPER)
+		gui.set_color(c.badge, cost and INK or GREEN)
+		for k, n in ipairs(c.pips) do gui.set_color(n, k <= level and RED or SAND) end
+		gui.set_text(c.now, now); gui.set_text(c.next, after or ""); gui.set_enabled(c.arrow, after ~= nil)
+		gui.set_color(c.btn, not cost and hex("cfe8d8") or afford and GREEN or hex("cfc6b8"))
+		gui.set_text(c.cost, cost and "Rs " .. cost or "MAXED"); gui.set_color(c.cost, not cost and GREEN or afford and WHITE or GREY)
+	end
+	gui.set_text(self.gmsg, g.t > -2 and g.msg or ""); gui.set_color(self.gmsg, g.good and hex("b8f0c8") or hex("ffb4a8"))
+end
+
+local function show_online(self)
+	local o, blink = hud.online, math.floor(self.t * 2) % 2 == 0
+	local form, room = o.step == "form", o.step == "room"
+	show(self.form, form); show(self.room, room)
+	gui.set_enabled(self.go_b, form); gui.set_enabled(self.start_b, room and o.host and not o.racing)
+	for k, n in pairs(self.fields) do
+		gui.set_text(n.v, o[k] .. (o.field == k and blink and "|" or ""))
+		gui.set_color(n.b, o.field == k and PAPER or hex("cfc6b8", 0.85))
+	end
+	gui.set_text(self.go_text, #o.code > 0 and "JOIN THIS RACE" or "START A NEW RACE")
+	if room then
+		gui.set_text(self.room_code, o.room)
+		gui.set_text(self.invite, (o.invite or "") ~= "" and "Friends press F and type this code, or open  " .. o.invite or "Friends press F and type this code")
+		gui.set_text(self.room_route, tracks[o.route] and tracks[o.route].name or "")
+		for i, n in ipairs(self.people) do
+			local q = o.players[i]
+			gui.set_text(n.n, q and q.name .. (q.you and "  (you)" or "") .. (q.host and "  host" or "") or "computer rival")
+			gui.set_color(n.n, q and INK or V4(1, 1, 1, 0.55)); gui.set_color(n.b, q and (q.you and hex("fde3a7") or PAPER) or V4(1, 1, 1, 0.12))
+		end
+		gui.set_text(self.room_hint, o.racing and "They're racing: you're in the next one" or not o.host and "Waiting for the host to start" or "")
+	end
+	show(self.arrows, room and o.host and not o.racing)
+	gui.set_text(self.net_text, o.text)
 end
 
 function update(self, dt)
 	self.t = self.t + dt
 	if not hud.pos then return end          -- nothing to show until the race script has run once
 	local racing = hud.screen == "race" or hud.screen == "pause"
-	for _, n in ipairs(self.race) do gui.set_enabled(n, racing) end
-	gui.set_enabled(self.menu, hud.screen == "menu" or hud.screen == "pause")
-	gui.set_enabled(self.results, hud.screen == "results")
-	gui.set_enabled(self.credits, hud.screen == "credits")
-	gui.set_enabled(self.online, hud.screen == "online")
-	if hud.screen == "online" then
-		local o, blink = hud.online, math.floor(self.t * 2) % 2 == 0
-		gui.set_enabled(self.form, o.step == "form"); gui.set_enabled(self.room, o.step == "room")
-		for f, n in pairs(self.fields) do
-			gui.set_text(n.v, o[f] .. (o.field == f and blink and "_" or ""))
-			gui.set_color(n.b, o.field == f and V4(1, 0.93, 0.72, 1) or V4(0.8, 0.76, 0.72, 0.9))
-		end
-		gui.set_text(self.go_hint, #o.code > 0 and "ENTER  join this race" or "ENTER  start a new race, or type a friend's code")
-		if o.step == "room" then
-			gui.set_text(self.room_code, o.room); gui.set_text(self.invite, (o.invite or "") ~= "" and "Friends type this code, or open  " .. o.invite or "Friends press F and type this code")
-			local rt = tracks[o.route] and tracks[o.route].name:upper() or ""
-			gui.set_text(self.room_route, o.host and not o.racing and "<   " .. rt .. "   >" or rt)
-			for i, n in ipairs(self.people) do
-				local p = o.players[i]
-				gui.set_text(n, p and p.name .. (p.you and "  (you)" or "") .. (p.host and "  host" or "") or ""); gui.set_color(n, p and p.you and YELLOW or WHITE)
-			end
-			gui.set_text(self.room_hint, o.racing and "They're racing: you're in the next one" or o.host and "SPACE  start the race" or "Waiting for the host to start")
-		end
-		gui.set_text(self.net_text, o.text)
-	end
+	show(self.race, racing)
+	for name, p in pairs(self.pages) do gui.set_enabled(p[1], hud.screen == name); gui.set_enabled(p[2], hud.screen == name) end
 
-	if hud.screen == "menu" or hud.screen == "pause" then
-		local m = hud.screen == "menu"
-		gui.set_text(self.m1, m and "TUK TUK RUSH" or hud.net and "STILL RACING!" or "PAUSED")
-		gui.set_text(self.pick, m and "<   " .. hud.route:upper() .. "   >" or "")
-		gui.set_text(self.pick2, m and string.format("%s   -   %.1f km   -   Left / Right to change", hud.about, hud.length / 1000) or "")
-		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
-		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nN  kick left      M  kick right\n\nP  pause      R  restart      T  autopilot      O  sound " .. (hud.muted and "off" or "on") .. (m and "      C  credits\n\nWallet  Rs " .. (hud.wallet or 0) or hud.net and "\n\nThe others don't stop.  R  leaves the race" or ""))
-		gui.set_text(self.m4, m and "SPACE  race      F  race with friends" or "SPACE  carry on")
-	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
-		self.shown = hud.result
-		show_results(self, hud.result)
+	if hud.screen == "menu" then show_menu(self)
+	elseif hud.screen == "garage" then show_garage(self)
+	elseif hud.screen == "online" then show_online(self)
+	elseif hud.screen == "pause" then
+		gui.set_text(self.pause_title, hud.net and "STILL RACING!" or "PAUSED")
+		gui.set_text(self.pause_r, hud.net and "LEAVE" or "RESTART")
+		gui.set_enabled(self.pause_menu, not hud.net)
+		gui.set_text(self.pause_note, hud.net and "The others don't stop" or "")
+	elseif hud.screen == "results" and hud.result then
+		if self.shown ~= hud.result then self.shown = hud.result; show_results(self, hud.result) end
+		local o = hud.online
+		gui.set_enabled(self.results_garage, not hud.net)
+		gui.set_text(self.again, not hud.net and (hud.result.unlocked and "NEXT RACE" or "RACE AGAIN") or hud.lost and "RECONNECTING" or o.host and "RACE AGAIN" or "WAITING FOR HOST")
 	end
 
 	-- Big words in the middle
@@ -200,14 +364,12 @@ function update(self, dt)
 	if racing and hud.screen ~= "pause" then
 		local n = hud.phase == "countdown" and math.ceil(hud.count - 0.4) or 0
 		if n >= 1 and n <= 3 then big = tostring(n)
-		elseif hud.go then big, colour = "GO!", GREEN
+		elseif hud.go then big, colour = "GO!", LIME
 		elseif hud.out then big, colour = "WRECKED!", RED
 		elseif hud.done then big = ordinal(hud.pos) .. "!" end
 	end
 	gui.set_text(self.big, big); gui.set_color(self.big, colour)
 	gui.set_text(self.sub, racing and (hud.lost and "Connection lost: trying again" or hud.waiting and "Waiting for the others to finish") or "")
-	local o = hud.online
-	gui.set_text(self.again, not hud.net and "SPACE  race again" or (hud.lost and "Connection lost: trying again" or o.host and "SPACE  race again" or "Waiting for the host to start again") .. "      ESC  leave")
 
 	if racing then
 		gui.set_text(self.pos, hud.out and "OUT" or ordinal(hud.pos))
@@ -216,14 +378,14 @@ function update(self, dt)
 		gui.set_text(self.speed, string.format("%d", hud.speed))
 		gui.set_text(self.route, hud.route:upper())
 		local hp = 1 - hud.damage / 100
-		gui.set_size(self.hp, V3(204 * hp, 16, 0)); gui.set_color(self.hp, health(hp))
+		gui.set_size(self.hp, V3(math.max(1, 214 * hp), 18, 0)); gui.set_color(self.hp, health(hp))
 		gui.set_text(self.fps, string.format("%d fps%s", hud.fps or 0, hud.auto and "  AUTOPILOT" or ""))
 		gui.set_text(self.bend, math.abs(hud.bend) > 0.007 and hud.phase == "race" and (hud.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
 		for i, d in ipairs(self.dots) do
 			local v = hud.dots[i]
 			gui.set_enabled(d, v ~= nil)
 			if v then
-				gui.set_position(d, V3(390 + 500 * v.at, 671, 0))
+				gui.set_position(d, V3(390 + 500 * v.at, 669, 0))
 				gui.set_color(d, V4(v.paint.x, v.paint.y, v.paint.z, v.out and 0.35 or 1))
 			end
 		end
@@ -235,26 +397,43 @@ function update(self, dt)
 			gui.set_enabled(t.b, v ~= nil)
 			if v then
 				gui.set_screen_position(t.b, v.p)
+				local s = math.max(0.45, math.min(1, 14 / v.d)); gui.set_scale(t.b, V3(s, s, 1))
 				gui.set_text(t.name, v.name); gui.set_color(t.name, v.friend and YELLOW or WHITE); gui.set_color(t.stripe, v.paint)
-				gui.set_size(t.hp, V3(100 * v.hp, 5, 0)); gui.set_color(t.hp, health(v.hp))
+				gui.set_size(t.hp, V3(math.max(1, 100 * v.hp), 5, 0)); gui.set_color(t.hp, health(v.hp))
 			end
 		end
 	end
 
-	-- Comic pop-ups rise and fade where the action was
-	for i = #hud.popups, 1, -1 do
-		local p = hud.popups[i]
-		if p.at then
-			table.remove(hud.popups, i)
-			local n = text(0, 0, p.text, 0.9 * p.size, p.colour)
-			gui.set_screen_position(n, p.at)
-			local at = gui.get_position(n)
-			at.x, at.y = math.max(150, math.min(1130, at.x)), math.max(150, math.min(560, at.y))
-			gui.set_position(n, at)
-			gui.set_scale(n, V3(0.3 * p.size)); gui.animate(n, gui.PROP_SCALE, V3(0.9 * p.size), gui.EASING_OUTBACK, 0.2)
-			gui.animate(n, "position.y", at.y + 90, gui.EASING_OUTSINE, 1.1)
-			gui.animate(n, "color.w", 0, gui.EASING_INCUBIC, 1.1, 0, function(_, node) gui.delete_node(node) end)
-			gui.animate(n, "outline.w", 0, gui.EASING_INCUBIC, 1.1)
+	-- Words that pop up where something happened
+	for _, p in ipairs(hud.popups) do
+		if not p.node and p.at then
+			p.node = text(nil, p.text, 0, 0, 40 * p.size, p.colour, C, "black", true)
+			p.life, p.scale = 0, 40 * p.size / BASE.black
+			gui.set_screen_position(p.node, p.at)
+			p.base = gui.get_position(p.node)
+			self.live[#self.live + 1] = p
+		end
+	end
+	hud.popups = {}
+	for i = #self.live, 1, -1 do
+		local p = self.live[i]
+		p.life = p.life + dt
+		if p.life > 0.9 then gui.delete_node(p.node); table.remove(self.live, i)
+		else
+			gui.set_position(p.node, p.base + V3(0, p.life * 70, 0))
+			local s = p.scale * math.min(1, 0.6 + p.life * 4); gui.set_scale(p.node, V3(s, s, 1))
+			local a = math.min(1, (0.9 - p.life) * 3); local c = V4(p.colour); c.w = a
+			gui.set_color(p.node, c); gui.set_outline(p.node, V4(INK.x, INK.y, INK.z, a))
+		end
+	end
+end
+
+function on_input(self, id, action)
+	if id ~= hash("touch") or not action.pressed then return end
+	for _, h in ipairs(self.hot) do
+		if h.screen == hud.screen and gui.is_enabled(h.node, true) and gui.pick_node(h.node, action.x, action.y) then
+			hud.clicks[#hud.clicks + 1] = { h.what, h.n }
+			return true
 		end
 	end
 end

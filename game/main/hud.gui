@@ -1,8 +1,16 @@
 script: "/main/hud.gui_script"
 fonts {
-  name: "hud"
-  font: "/main/hud.font"
+  name: "black"
+  font: "/main/black.font"
+}
+fonts {
+  name: "bold"
+  font: "/main/bold.font"
+}
+textures {
+  name: "ui"
+  texture: "/assets/gen/ui.atlas"
 }
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 512
+max_nodes: 1024

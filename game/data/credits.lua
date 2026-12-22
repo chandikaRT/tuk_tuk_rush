@@ -15,5 +15,6 @@ return {
 	{ "Sounds: Cozy Vehicles & Garage SFX", "Spaceyyy" },
 	{ "Sounds: Drive & Destroy SFX Lite", "Rasterloom" },
 	{ "Street layouts: OpenStreetMap contributors, ODbL 1.0", "openstreetmap.org/copyright" },
+	{ "Font: Roboto, Apache License 2.0", "Google" },
 	{ "Made with Defold", "defold.com" },
 }

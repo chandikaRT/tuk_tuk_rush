@@ -15,8 +15,8 @@ return {
 		crash_time = 1.8, safe_time = 1.5,
 		countdown = 3.4,
 	},
-	-- What a tuk can do. Garage upgrades will change these per player.
-	STATS = { top = 24, accel = 9, armour = 1, kick = 1, reach = 2.7, springs = 1, grip = 1 },
+	-- What a tuk can do. Garage upgrades change these (sim/garage.lua). kerb: share of the kerb's drag felt.
+	STATS = { top = 24, accel = 9, armour = 1, kick = 1, reach = 2.7, springs = 1, grip = 1, kerb = 1 },
 	VEHICLES = {
 		bus = { w = 2.3, d = 10.5, speed = { 9, 13 } }, lorry = { w = 2.1, d = 8.4, speed = { 7, 10 } },
 		van = { w = 1.8, d = 4.9, speed = { 12, 17 } }, batta = { w = 1.7, d = 4, speed = { 9, 13 } },

@@ -37,7 +37,7 @@ max_count = 64
 max_particle_count = 1024
 
 [factory]
-max_count = 192
+max_count = 256
 
 [html5]
 heap_size = 256
