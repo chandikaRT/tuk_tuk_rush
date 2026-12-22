@@ -450,11 +450,11 @@ const flat = c => mat(c, { flatShading: true });
 const TILE = '#b5532e';
 const roadFace = b => b.side * (T.kerb + 0.3);          // x of the wall that faces the road
 function textMat(key, w, h, bg, fg, text, font = 'bold', pad = 0.12) {
-  return cachedTex('txt:' + key, () => texFromCanvas(canvas2d(w, h, (g) => {
+  return cachedTex('txt:' + key, () => new THREE.MeshLambertMaterial({ map: texFromCanvas(canvas2d(w, h, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.fillStyle = fg; g.font = `${font} ${h * 0.55}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, w / 2, h / 2 + h * 0.04, w * (1 - pad * 2));
-  })));
+  })) }));
 }
 const contrast = c => (['#ffffff', '#f6c445', '#f4a261', '#efe7d6', '#e6d3a3', '#f0e2c0'].includes(c) ? '#2a1420' : '#ffffff');
 
@@ -1592,3 +1592,11 @@ window.render3d = render3d;
 document.getElementById('loading').remove();
 loadModels();
 setTimeout(addSoundCredits, 3000);
+
+// Opened with ?export, the page hands its builders to tools/export/exporter.js, which saves them as
+// GLB models for the Defold version (see tools/export/README.md).
+if (new URLSearchParams(location.search).has('export')) {
+  window.tukExport = { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildTuk,
+    roadTex, paveTex, kerbTex, paintSky, skyline };
+  import('./tools/export/exporter.js');
+}

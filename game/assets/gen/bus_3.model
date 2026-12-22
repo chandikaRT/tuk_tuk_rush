@@ -1,0 +1,10 @@
+mesh: "/assets/gen/bus_3.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/cutout.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/vehicles.png"
+  }
+}

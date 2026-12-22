@@ -1,0 +1,8 @@
+function on_message(self, id, m)
+	if id ~= hash("hud") then return end
+	gui.set_text(gui.get_node("speed"), string.format("%d km/h", m.kmh))
+	gui.set_text(gui.get_node("place"), string.format("Pettah   %d / %d m", math.max(0, m.s), m.length))
+	gui.set_text(gui.get_node("info"), string.format("%d fps%s", m.fps, m.auto and "   AUTOPILOT" or ""))
+	local r = math.abs(m.bend) > 0.007
+	gui.set_text(gui.get_node("bend"), r and (m.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
+end

@@ -1,0 +1,61 @@
+-- Draws, in order: solid models, cut-out models (palms, painted faces), the road, sky, blob shadows, then the screen overlay.
+function init(self)
+	self.sky = render.predicate({ "sky" })
+	self.solid = render.predicate({ "model" })
+	self.cutout = render.predicate({ "cutout" })
+	self.street = render.predicate({ "street" })
+	self.shadow = render.predicate({ "shadow" })
+	self.gui = render.predicate({ "gui" })
+	self.text = render.predicate({ "debug_text" })
+	local function c(k) return sys.get_config_number("render.clear_color_" .. k, 0) end
+	self.clear = { [graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(c("red"), c("green"), c("blue"), 1), [graphics.BUFFER_TYPE_DEPTH_BIT] = 1, [graphics.BUFFER_TYPE_STENCIL_BIT] = 0 }
+	self.identity = vmath.matrix4()
+end
+
+function update(self)
+	local w, h = render.get_window_width(), render.get_window_height()
+	if w <= 0 or h <= 0 then return end
+	render.set_depth_mask(true)
+	render.set_stencil_mask(0xff)
+	render.clear(self.clear)
+	render.set_viewport(0, 0, w, h)
+
+	local cams = camera.get_cameras()
+	if #cams > 0 then
+		render.set_camera(cams[#cams], { use_frustum = true })
+		render.set_depth_mask(true)
+		render.enable_state(graphics.STATE_DEPTH_TEST)
+		render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
+		render.enable_state(graphics.STATE_CULL_FACE)
+		-- Near things first, then the road, then the sky: pixels already covered are skipped
+		render.draw(self.solid)
+		render.draw(self.cutout)
+		render.draw(self.street)
+		-- The sky ignores the camera, so it must not be culled against it
+		render.set_camera()
+		render.disable_state(graphics.STATE_CULL_FACE)
+		render.draw(self.sky)
+		render.enable_state(graphics.STATE_CULL_FACE)
+		render.set_camera(cams[#cams], { use_frustum = true })
+
+		render.set_depth_mask(false)
+		render.enable_state(graphics.STATE_BLEND)
+		render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+		render.draw(self.shadow)
+		render.disable_state(graphics.STATE_CULL_FACE)
+		render.disable_state(graphics.STATE_DEPTH_TEST)
+		render.set_camera()
+	end
+
+	render.enable_state(graphics.STATE_BLEND)
+	render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+	render.set_view(self.identity)
+	render.set_projection(vmath.matrix4_orthographic(0, w, 0, h, -1, 1))
+	render.enable_state(graphics.STATE_STENCIL_TEST)
+	render.draw(self.gui)
+	render.disable_state(graphics.STATE_STENCIL_TEST)
+	render.draw(self.text)
+	render.disable_state(graphics.STATE_BLEND)
+end
+
+function on_message(self, message_id, message) end

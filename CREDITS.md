@@ -22,3 +22,6 @@ The in-game Credits screen (press **C** on the title screen) lists these automat
 ## Sounds
 - Built-in sounds are synthesised in code.
 - Add any downloaded sound credits here and in `assets/sounds/sounds.json` → `_credits`.
+
+## Defold version
+- Made with the Defold engine (defold.com), Defold License 1.0. The licence notice must ship with the game.

@@ -1,0 +1,23 @@
+name: "main"
+instances {
+  id: "factories"
+  prototype: "/assets/gen/factories.go"
+}
+scale_along_z: 0
+embedded_instances {
+  id: "game"
+  data: "components {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\n"
+  "embedded_components {\n  id: \"chunk\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/chunk.go\\\"\\n\"\n}\n"
+}
+embedded_instances {
+  id: "sky"
+  data: "components {\n  id: \"model\"\n  component: \"/assets/gen/sky.model\"\n}\n"
+}
+embedded_instances {
+  id: "hud"
+  data: "components {\n  id: \"gui\"\n  component: \"/main/hud.gui\"\n}\n"
+}
+embedded_instances {
+  id: "camera"
+  data: "embedded_components {\n  id: \"camera\"\n  type: \"camera\"\n  data: \"aspect_ratio: 1.7778\\nfov: 0.925\\nnear_z: 0.3\\nfar_z: 600.0\\nauto_aspect_ratio: 1\\n\"\n}\n"
+}

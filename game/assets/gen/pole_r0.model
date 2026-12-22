@@ -1,0 +1,10 @@
+mesh: "/assets/gen/pole_r0.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/world.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/props.png"
+  }
+}

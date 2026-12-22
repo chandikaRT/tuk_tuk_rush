@@ -4,8 +4,37 @@
     {
       "name": "tuk",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5173", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5173",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 5173
+    },
+    {
+      "name": "exporter",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/export/server.mjs"
+      ],
+      "port": 5174,
+      "url": "http://127.0.0.1:5174"
+    },
+    {
+      "name": "defold-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5175",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "game/bundle/web/TukTukRush"
+      ],
+      "port": 5175
     }
   ]
 }

@@ -1,0 +1,4 @@
+#version 140
+in highp vec4 position;
+out highp vec2 var_ndc;
+void main() { var_ndc = position.xy; gl_Position = vec4(position.xy, 0.99999, 1.0); }

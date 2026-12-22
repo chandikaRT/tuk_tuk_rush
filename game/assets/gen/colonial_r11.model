@@ -1,0 +1,10 @@
+mesh: "/assets/gen/colonial_r11.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/world.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/pettah.png"
+  }
+}

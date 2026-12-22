@@ -1,0 +1,18 @@
+#version 140
+#include "/render/materials/light.glsl"
+in highp vec4 position;
+in mediump vec3 normal;
+in highp vec2 texcoord0;
+in highp mat4 mtx_world;       // per-instance: many copies of a model draw in one go
+out highp vec2 var_uv;
+out mediump vec3 var_light;
+out mediump float var_fog;
+uniform vs_uniforms { highp mat4 mtx_view; highp mat4 mtx_proj; };
+void main()
+{
+    vec4 p = mtx_view * (mtx_world * vec4(position.xyz, 1.0));
+    var_uv = texcoord0;
+    var_light = tuk_light(normalize(mat3(mtx_world) * normal));
+    var_fog = clamp((-p.z - 70.0) / 105.0, 0.0, 1.0);
+    gl_Position = mtx_proj * p;
+}

@@ -1,0 +1,10 @@
+mesh: "/assets/gen/tuk.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/tuk.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/tuk.png"
+  }
+}

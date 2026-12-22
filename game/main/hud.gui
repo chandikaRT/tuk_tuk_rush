@@ -1,0 +1,87 @@
+script: "/main/hud.gui_script"
+fonts {
+  name: "hud"
+  font: "/main/hud.font"
+}
+nodes {
+  position { x: 1250 y: 40 }
+  scale { x: 1.2 y: 1.2 }
+  size { x: 600.0 y: 40.0 }
+  color { x: 1 y: 1 z: 1 }
+  type: TYPE_TEXT
+  text: "0 km/h"
+  font: "hud"
+  id: "speed"
+  outline { x: 0.16 y: 0.08 z: 0.12 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 }
+  pivot: PIVOT_E
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_BOTTOM
+  adjust_mode: ADJUST_MODE_FIT
+}
+nodes {
+  position { x: 30 y: 690 }
+  scale { x: 0.8 y: 0.8 }
+  size { x: 600.0 y: 40.0 }
+  color { x: 0.96 y: 0.77 z: 0.27 }
+  type: TYPE_TEXT
+  text: "Pettah"
+  font: "hud"
+  id: "place"
+  outline { x: 0.16 y: 0.08 z: 0.12 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 }
+  pivot: PIVOT_W
+  xanchor: XANCHOR_LEFT
+  yanchor: YANCHOR_TOP
+  adjust_mode: ADJUST_MODE_FIT
+}
+nodes {
+  position { x: 1250 y: 690 }
+  scale { x: 0.6 y: 0.6 }
+  size { x: 600.0 y: 40.0 }
+  color { x: 1 y: 1 z: 1 }
+  type: TYPE_TEXT
+  text: ""
+  font: "hud"
+  id: "info"
+  outline { x: 0.16 y: 0.08 z: 0.12 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 }
+  pivot: PIVOT_E
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_TOP
+  adjust_mode: ADJUST_MODE_FIT
+}
+nodes {
+  position { x: 640 y: 560 }
+  scale { x: 1.1 y: 1.1 }
+  size { x: 600.0 y: 40.0 }
+  color { x: 0.96 y: 0.77 z: 0.27 }
+  type: TYPE_TEXT
+  text: ""
+  font: "hud"
+  id: "bend"
+  outline { x: 0.16 y: 0.08 z: 0.12 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 }
+  pivot: PIVOT_CENTER
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_TOP
+  adjust_mode: ADJUST_MODE_FIT
+}
+nodes {
+  position { x: 30 y: 34 }
+  scale { x: 0.6 y: 0.6 }
+  size { x: 600.0 y: 40.0 }
+  color { x: 1 y: 1 z: 1 }
+  type: TYPE_TEXT
+  text: "Arrows or WASD to drive    T autopilot"
+  font: "hud"
+  id: "help"
+  outline { x: 0.16 y: 0.08 z: 0.12 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 }
+  pivot: PIVOT_W
+  xanchor: XANCHOR_LEFT
+  yanchor: YANCHOR_BOTTOM
+  adjust_mode: ADJUST_MODE_FIT
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT

@@ -1,0 +1,48 @@
+[project]
+title = Tuk Tuk Rush
+version = 0.2
+custom_resources = 
+
+[bootstrap]
+main_collection = /main/main.collectionc
+render = /render/tuk.renderc
+
+[display]
+width = 1280
+height = 720
+high_dpi = 1
+
+[graphics]
+texture_profiles = /render/tuk.texture_profiles
+
+[input]
+game_binding = /input/game.input_bindingc
+
+[render]
+clear_color_red = 0.965
+clear_color_green = 0.863
+clear_color_blue = 0.706
+
+[collection]
+max_instances = 2048
+
+[model]
+max_count = 1024
+
+[mesh]
+max_count = 32
+
+[factory]
+max_count = 192
+
+[html5]
+heap_size = 256
+scale_mode = stretch
+show_made_with_defold = 0
+show_fullscreen_button = 0
+
+[android]
+package = com.chandikart.tuktukrush
+
+[script]
+shared_state = 1

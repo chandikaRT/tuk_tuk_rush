@@ -1,0 +1,400 @@
+embedded_components {
+  id: "shop_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l0.go\"\n"
+}
+embedded_components {
+  id: "shop_l1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l1.go\"\n"
+}
+embedded_components {
+  id: "shop_l2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l2.go\"\n"
+}
+embedded_components {
+  id: "shop_l3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l3.go\"\n"
+}
+embedded_components {
+  id: "shop_l4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l4.go\"\n"
+}
+embedded_components {
+  id: "shop_l5"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l5.go\"\n"
+}
+embedded_components {
+  id: "shop_l6"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l6.go\"\n"
+}
+embedded_components {
+  id: "shop_l7"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l7.go\"\n"
+}
+embedded_components {
+  id: "shop_l8"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l8.go\"\n"
+}
+embedded_components {
+  id: "shop_l9"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_l9.go\"\n"
+}
+embedded_components {
+  id: "colonial_l10"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_l10.go\"\n"
+}
+embedded_components {
+  id: "colonial_l11"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_l11.go\"\n"
+}
+embedded_components {
+  id: "colonial_l12"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_l12.go\"\n"
+}
+embedded_components {
+  id: "kade_l13"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kade_l13.go\"\n"
+}
+embedded_components {
+  id: "kade_l14"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kade_l14.go\"\n"
+}
+embedded_components {
+  id: "kovil_l15"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kovil_l15.go\"\n"
+}
+embedded_components {
+  id: "mosque_l16"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mosque_l16.go\"\n"
+}
+embedded_components {
+  id: "temple_l17"
+  type: "factory"
+  data: "prototype: \"/assets/gen/temple_l17.go\"\n"
+}
+embedded_components {
+  id: "shop_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r0.go\"\n"
+}
+embedded_components {
+  id: "shop_r1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r1.go\"\n"
+}
+embedded_components {
+  id: "shop_r2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r2.go\"\n"
+}
+embedded_components {
+  id: "shop_r3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r3.go\"\n"
+}
+embedded_components {
+  id: "shop_r4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r4.go\"\n"
+}
+embedded_components {
+  id: "shop_r5"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r5.go\"\n"
+}
+embedded_components {
+  id: "shop_r6"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r6.go\"\n"
+}
+embedded_components {
+  id: "shop_r7"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r7.go\"\n"
+}
+embedded_components {
+  id: "shop_r8"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r8.go\"\n"
+}
+embedded_components {
+  id: "shop_r9"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shop_r9.go\"\n"
+}
+embedded_components {
+  id: "colonial_r10"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_r10.go\"\n"
+}
+embedded_components {
+  id: "colonial_r11"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_r11.go\"\n"
+}
+embedded_components {
+  id: "colonial_r12"
+  type: "factory"
+  data: "prototype: \"/assets/gen/colonial_r12.go\"\n"
+}
+embedded_components {
+  id: "kade_r13"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kade_r13.go\"\n"
+}
+embedded_components {
+  id: "kade_r14"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kade_r14.go\"\n"
+}
+embedded_components {
+  id: "kovil_r15"
+  type: "factory"
+  data: "prototype: \"/assets/gen/kovil_r15.go\"\n"
+}
+embedded_components {
+  id: "mosque_r16"
+  type: "factory"
+  data: "prototype: \"/assets/gen/mosque_r16.go\"\n"
+}
+embedded_components {
+  id: "temple_r17"
+  type: "factory"
+  data: "prototype: \"/assets/gen/temple_r17.go\"\n"
+}
+embedded_components {
+  id: "pole_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/pole_l0.go\"\n"
+}
+embedded_components {
+  id: "stall_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/stall_l0.go\"\n"
+}
+embedded_components {
+  id: "stall_l1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/stall_l1.go\"\n"
+}
+embedded_components {
+  id: "cart_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/cart_l0.go\"\n"
+}
+embedded_components {
+  id: "cart_l1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/cart_l1.go\"\n"
+}
+embedded_components {
+  id: "palm_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/palm_l0.go\"\n"
+}
+embedded_components {
+  id: "palm_l1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/palm_l1.go\"\n"
+}
+embedded_components {
+  id: "lamp_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/lamp_l0.go\"\n"
+}
+embedded_components {
+  id: "postbox_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/postbox_l0.go\"\n"
+}
+embedded_components {
+  id: "halt_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/halt_l0.go\"\n"
+}
+embedded_components {
+  id: "shrine_l0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shrine_l0.go\"\n"
+}
+embedded_components {
+  id: "pole_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/pole_r0.go\"\n"
+}
+embedded_components {
+  id: "stall_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/stall_r0.go\"\n"
+}
+embedded_components {
+  id: "stall_r1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/stall_r1.go\"\n"
+}
+embedded_components {
+  id: "cart_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/cart_r0.go\"\n"
+}
+embedded_components {
+  id: "cart_r1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/cart_r1.go\"\n"
+}
+embedded_components {
+  id: "palm_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/palm_r0.go\"\n"
+}
+embedded_components {
+  id: "palm_r1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/palm_r1.go\"\n"
+}
+embedded_components {
+  id: "lamp_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/lamp_r0.go\"\n"
+}
+embedded_components {
+  id: "postbox_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/postbox_r0.go\"\n"
+}
+embedded_components {
+  id: "halt_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/halt_r0.go\"\n"
+}
+embedded_components {
+  id: "shrine_r0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shrine_r0.go\"\n"
+}
+embedded_components {
+  id: "gantry_start"
+  type: "factory"
+  data: "prototype: \"/assets/gen/gantry_start.go\"\n"
+}
+embedded_components {
+  id: "gantry_finish"
+  type: "factory"
+  data: "prototype: \"/assets/gen/gantry_finish.go\"\n"
+}
+embedded_components {
+  id: "banner_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/banner_0.go\"\n"
+}
+embedded_components {
+  id: "banner_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/banner_1.go\"\n"
+}
+embedded_components {
+  id: "banner_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/banner_2.go\"\n"
+}
+embedded_components {
+  id: "banner_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/banner_3.go\"\n"
+}
+embedded_components {
+  id: "bus_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/bus_0.go\"\n"
+}
+embedded_components {
+  id: "bus_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/bus_1.go\"\n"
+}
+embedded_components {
+  id: "bus_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/bus_2.go\"\n"
+}
+embedded_components {
+  id: "bus_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/bus_3.go\"\n"
+}
+embedded_components {
+  id: "van_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/van_0.go\"\n"
+}
+embedded_components {
+  id: "van_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/van_2.go\"\n"
+}
+embedded_components {
+  id: "van_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/van_3.go\"\n"
+}
+embedded_components {
+  id: "car_0"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_0.go\"\n"
+}
+embedded_components {
+  id: "car_1"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_1.go\"\n"
+}
+embedded_components {
+  id: "car_2"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_2.go\"\n"
+}
+embedded_components {
+  id: "car_3"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_3.go\"\n"
+}
+embedded_components {
+  id: "car_4"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_4.go\"\n"
+}
+embedded_components {
+  id: "car_5"
+  type: "factory"
+  data: "prototype: \"/assets/gen/car_5.go\"\n"
+}
+embedded_components {
+  id: "tuk"
+  type: "factory"
+  data: "prototype: \"/assets/gen/tuk.go\"\n"
+}
+embedded_components {
+  id: "tuk_player"
+  type: "factory"
+  data: "prototype: \"/assets/gen/tuk_player.go\"\n"
+}
+embedded_components {
+  id: "shadow"
+  type: "factory"
+  data: "prototype: \"/assets/gen/shadow.go\"\n"
+}

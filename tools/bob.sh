@@ -1,0 +1,15 @@
+#!/bin/sh
+# Builds the Defold project from the command line with the editor's own Java and build tool.
+#   tools/bob.sh check        build for Windows (fast check)
+#   tools/bob.sh web          web bundle in game/bundle/web/TukTukRush
+#   tools/bob.sh windows      Windows bundle in game/bundle/windows
+cd "$(dirname "$0")/.." || exit 1
+D=$(ls -d Defold/packages/jdk-*)/bin/java.exe
+JAR=$(ls Defold/packages/defold-*.jar)
+bob() { "$D" -cp "$JAR" com.dynamo.bob.Bob --root game "$@"; }
+case "$1" in
+  check)   bob --platform x86_64-win32 build ;;
+  web)     bob --output build/web --platform wasm-web --architectures wasm-web --variant "${2:-release}" --archive --bundle-output game/bundle/web resolve build bundle ;;
+  windows) bob --platform x86_64-win32 --variant "${2:-release}" --archive --bundle-output game/bundle/windows resolve build bundle ;;
+  *) sed -n '2,6p' "$0"; exit 1 ;;
+esac

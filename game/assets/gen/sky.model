@@ -1,0 +1,14 @@
+mesh: "/assets/gen/quad_screen.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/sky.material"
+  textures {
+    sampler: "tex_sky"
+    texture: "/assets/gen/sky.png"
+  }
+  textures {
+    sampler: "tex_line"
+    texture: "/assets/gen/skyline.png"
+  }
+}
