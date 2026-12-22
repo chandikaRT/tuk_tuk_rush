@@ -31,7 +31,9 @@ const rooms = new Map();
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';           // no I or O: too like 1 and 0
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(c)); return c; };
 const cleanName = n => String(n ?? '').replace(/[^A-Za-z0-9 ._-]/g, '').trim().slice(0, 10) || 'Player';
-const cleanLook = l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 1 && l[0] <= 12 && Number.isInteger(l[1]) && l[1] >= 0 && l[1] <= 11 ? [l[0], l[1]] : [1, 1];   // colour, sticker: game/data/looks.lua
+const cleanLook = l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 1 && l[0] <= 12 ? [l[0], 0] : [1, 0];   // colour (game/data/looks.lua), and a sticker number only the first paint shop used
+// The words on a tuk: any language, no control characters (the joiners Sinhala needs may stay)
+const cleanWords = w => typeof w === 'string' ? Array.from(w.slice(0, 200).replace(/\s+/g, ' ').replace(/[^\P{C}\u200c\u200d]/gu, '').trim()).slice(0, 24).join('') : '';
 const send = (p, m) => { if (p.ws && p.ws.readyState === 1) p.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
 const refuse = (ws, text) => ws.send(JSON.stringify({ t: 'error', text }));
 
@@ -40,12 +42,12 @@ function tell(room) {
   const host = here[0];
   room.players.forEach(p => send(p, { t: 'room', code: room.code, token: p.token, racing: !!room.race, route: room.route, host: p === host, players: here.map(q => ({ name: q.name, paint: q.look[0], host: q === host, you: q === p })) }));
 }
-function enter(ws, room, name, token, look) {
+function enter(ws, room, name, token, look, words) {
   let p = token && room.players.find(q => q.token === token);
   if (p) { if (p.ws && p.ws !== ws) p.ws.close(4000, 'opened elsewhere'); }
   else {
     if (room.players.filter(q => q.ws).length >= MAX_PLAYERS) return refuse(ws, 'That race is full');
-    p = { token: crypto.randomUUID(), slot: 0, look: cleanLook(look) }; room.players.push(p);
+    p = { token: crypto.randomUUID(), slot: 0, look: cleanLook(look), words: cleanWords(words) }; room.players.push(p);
     // Two players with the same name get a number
     const base = cleanName(name); p.name = base; for (let n = 2; room.players.some(q => q !== p && q.name === p.name); n++) p.name = base.slice(0, 8) + ' ' + n;
   }
@@ -57,9 +59,9 @@ function begin(room) {
   if ([...rooms.values()].filter(r => r.race).length >= MAX_RACES) return tellAll(room, { t: 'error', text: 'The server is full right now. Try again in a minute' });
   room.players = room.players.filter(p => p.ws);
   room.players.forEach((p, i) => { p.slot = i + 1; p.slack = null; });
-  const seed = crypto.randomInt(1, 2 ** 31 - 2), names = room.players.map(p => p.name), looks = room.players.map(p => p.look);
+  const seed = crypto.randomInt(1, 2 ** 31 - 2), names = room.players.map(p => p.name), looks = room.players.map(p => p.look), words = room.players.map(p => p.words);
   start(room.code, seed, names.join('\n'), room.route);
-  room.race = { hello: { t: 'start', route: room.route, seed, names, looks }, from: performance.now(), done: 0, over: 0 };
+  room.race = { hello: { t: 'start', route: room.route, seed, names, looks, words }, from: performance.now(), done: 0, over: 0 };
   room.players.forEach(p => send(p, { ...room.race.hello, you: p.slot }));
 }
 const tellAll = (room, m) => room.players.forEach(p => send(p, m));
@@ -102,11 +104,11 @@ function heard(ws, text) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'create' && !room) {
     if (rooms.size >= MAX_ROOMS) return refuse(ws, 'The server is full right now. Try again in a minute');
-    const r = { code: newCode(), route: goodRoute(m.route), players: [], race: null, used: Date.now() }; rooms.set(r.code, r); enter(ws, r, m.name, null, m.look);
+    const r = { code: newCode(), route: goodRoute(m.route), players: [], race: null, used: Date.now() }; rooms.set(r.code, r); enter(ws, r, m.name, null, m.look, m.words);
   } else if (m.t === 'join' && !room) {
     const r = rooms.get(String(m.code ?? '').toUpperCase());
     if (!r) return refuse(ws, 'No race with that code');
-    enter(ws, r, m.name, typeof m.token === 'string' ? m.token : null, m.look);
+    enter(ws, r, m.name, typeof m.token === 'string' ? m.token : null, m.look, m.words);
   } else if (m.t === 'route' && room && !room.race && player === room.players.find(p => p.ws)) { room.route = goodRoute(m.route); room.used = Date.now(); tell(room);
   } else if (m.t === 'start' && room && !room.race && player === room.players.find(p => p.ws)) begin(room);
 }
@@ -116,7 +118,7 @@ const server = http.createServer((req, res) => {
   res.end('Tuk Tuk Rush race server\n');
 });
 const wss = new WebSocketServer({
-  server, maxPayload: 512,
+  server, maxPayload: 1024,
   verifyClient: ({ origin }) => !ORIGINS.length || ORIGINS.includes(origin),
   perMessageDeflate: process.env.NO_DEFLATE ? false : { threshold: 200, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 5, memLevel: 7 } },   // helps where the host lets it through
 });

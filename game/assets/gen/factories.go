@@ -923,3 +923,8 @@ embedded_components {
   type: "factory"
   data: "prototype: \"/assets/gen/sea.go\"\n"
 }
+embedded_components {
+  id: "sticker_words"
+  type: "factory"
+  data: "prototype: \"/assets/gen/sticker_words.go\"\n"
+}

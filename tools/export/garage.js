@@ -72,7 +72,7 @@ function driver({ skin, hair, cap, long, moustache }) {
   return g;
 }
 
-// ----- Stickers for the back of the canopy. Order as in game/data/looks.lua. -----
+// ----- The rivals' stickers for the back of the canopy. Order as in game/data/looks.lua. Players' own words are drawn by game/main/page.html in the same way. -----
 const STICKERS = ['අම්මා', 'තාත්තා', 'බුදු සරණයි', 'දෙවි පිහිටයි', 'යමු යමු!', 'මචං පොඩ්ඩක් ඉන්න', 'அம்மா', 'NO TENSION', 'KING OF PETTAH', 'HORN OK PLEASE', 'SLOW? NEVER'];
 function stickerArt(words) {
   const c = canvas(512, 148), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -99,7 +99,7 @@ async function run() {
   for (const j of crew) { const g = glb(j.corners, people); await save(j.name + '.glb', g.bytes); report.models.push({ name: j.name, atlas: 'drivers', cutout: false, type: 'tuk', tris: g.tris, lo: g.lo, hi: g.hi }); }
   const art = new Atlas('stickers', 1024), labels = [], where = models.tukConfig.sticker || {};
   for (const [i, words] of STICKERS.entries()) {
-    const c = stickerArt(words); await save(`ui_sticker${i + 1}.png`, await png(c));
+    const c = stickerArt(words);
     const map = new THREE.CanvasTexture(c), g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.208), new THREE.MeshLambertMaterial({ map, alphaTest: 0.5 }));
     m.position.set(0, where.y ?? 1.3, -(where.z ?? -0.04) + 0.004); g.add(m); labels.push({ name: `sticker_${i + 1}`, ...collect(g, art) });
   }

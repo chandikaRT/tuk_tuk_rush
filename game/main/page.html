@@ -109,6 +109,10 @@
 	#turn { display: none; position: fixed; inset: 0; z-index: 10; background: #28101e; color: #fff8eb; font: bold 22px system-ui, sans-serif;
 		align-items: center; justify-content: center; text-align: center; padding: 30px; }
 	#turn b { display: block; color: #f6c445; font-size: 34px; margin-bottom: 12px; }
+	/* TUK: the box in the paint shop where you type the words for your tuk */
+	#words { display: none; position: fixed; z-index: 5; box-sizing: border-box; margin: 0; padding: 0 0.6em; border: 3px solid #f6c445; border-radius: 12px; background: #fff8eb; color: #2a1420;
+		font-family: "Nirmala UI", "Noto Sans Sinhala", system-ui, sans-serif; font-weight: bold; outline: none; touch-action: manipulation; -webkit-user-select: text; user-select: text; }
+	#words:focus { border-color: #1aa39a; }
 	@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
 	</style>
 </head>
@@ -120,6 +124,52 @@
 		(function () {
 			var ratio = window.devicePixelRatio || 1;
 			if (matchMedia('(pointer: coarse)').matches && ratio > 2) Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 2; } });
+		})();
+	</script>
+
+	<input id="words" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type anything" aria-label="Words on the back of your tuk">
+	<script>
+		// TUK: typed words for the back of a tuk. The browser draws them, so any language and emoji work.
+		// Words come from the game as %XX bytes only, because a friend's words must never be run as code.
+		window.tukWords = (function () {
+			var box = document.getElementById('words'), canvas = function () { return document.getElementById('canvas'); };
+			var clean = function (s) { return Array.from(s.replace(/\s+/g, ' ').replace(/[^\P{C}\u200c\u200d]/gu, '').trim()).slice(0, 24).join(''); };
+			// The game listens to the whole window: keep it from taking the keys typed here
+			['keydown', 'keypress', 'keyup'].forEach(function (kind) {
+				window.addEventListener(kind, function (e) {
+					// Up goes to the box; on release, because the engine takes the focus back at every key it gets
+					if (e.target !== box) { if (kind === 'keyup' && e.key === 'ArrowUp' && box.style.display === 'block') setTimeout(function () { box.focus(); }, 0); return; }
+					e.stopImmediatePropagation();
+					if (kind === 'keydown' && !e.isComposing && ['Enter', 'Escape', 'ArrowDown', 'Tab'].indexOf(e.key) >= 0) { e.preventDefault(); canvas().focus(); box.blur(); }
+				}, true);
+			});
+			window.addEventListener('pointerdown', function (e) { if (e.target !== box) box.blur(); }, true);
+			return {
+				// Puts the box over its place in the game's picture (parts of the canvas) and says what's in it
+				show: function (x, y, w, h, first) {
+					var r = canvas().getBoundingClientRect();
+					if (box.style.display !== 'block') { box.style.display = 'block'; box.value = decodeURIComponent(first); }
+					box.style.left = r.left + x * r.width + 'px'; box.style.top = r.top + y * r.height + 'px'; box.style.width = w * r.width + 'px'; box.style.height = h * r.height + 'px';
+					box.style.fontSize = Math.max(16, h * r.height * 0.42) + 'px';
+					return encodeURIComponent(clean(box.value));
+				},
+				hide: function () { box.style.display = 'none'; canvas().focus(); return ''; },
+				// The words as PNG pictures, each half the size of the one before (same look as tools/export/garage.js)
+				art: function (words) {
+					try { words = clean(decodeURIComponent(words)); } catch (e) { return ''; }
+					if (!words) return '';
+					var c = document.createElement('canvas'), g = c.getContext('2d'), size = 104, out = [];
+					c.width = 512; c.height = 128; g.scale(1, 128 / 148);
+					g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+					do { g.font = 'bold ' + size + 'px "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", system-ui, sans-serif'; size -= 2; } while (size > 14 && g.measureText(words).width > 470);
+					g.lineWidth = 15; g.strokeStyle = '#1b1b1b'; g.strokeText(words, 256, 78); g.fillStyle = '#ffe9b8'; g.fillText(words, 256, 78);
+					for (var w = 512, h = 128, last = c; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+						if (w < 512) { var d = document.createElement('canvas'); d.width = w; d.height = h; d.getContext('2d').drawImage(last, 0, 0, w, h); last = d; }
+						out.push(last.toDataURL('image/png').split(',')[1]);
+						if (w === 1 && h === 1) return out.join('|');
+					}
+				}
+			};
 		})();
 	</script>
 

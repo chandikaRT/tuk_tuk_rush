@@ -110,7 +110,6 @@ function init(self)
 	self.speed = r(text(nil, "", 1184, 668, 50, WHITE, R, "black", false, "r", "b"))
 	low[6] = self.speed; low[7] = r(text(nil, "km/h", 1244, 675, 17, PEACH, R, "bold", false, "r", "b"))
 	self.low = low
-	self.bend = r(text(nil, "", 640, 112, 34, YELLOW, C, "black", true, nil, "t"))
 	self.kick = {}
 	for side = -1, 1, 2 do
 		local b = r(shape(nil, "panel", 640 + side * 240, 575, 120, 60, YELLOW))
@@ -239,22 +238,20 @@ function init(self)
 	-- ----- Paint shop: same view of the tuk, from behind -----
 	p = page(self, "paint", "shade_side", hex("1e101a", 0.9))
 	text(p, "PAINT SHOP", 196, 52, 58, YELLOW, C, "black", true)
-	self.shop_titles = { text(p, "Colour", 632, 116, 24, PEACH, L, "black"), text(p, "Sticker", 632, 318, 24, PEACH, L, "black") }
-	self.swatches, self.stickers = {}, {}
+	text(p, "Your sticker", 627, 116, 24, PEACH, L, "black")
+	-- The page's own text box sits exactly on this one (render/words.lua)
+	self.words = shape(p, "panel", 927, 172, 600, 68, PAPER)
+	self.words_note = text(p, "", 627, 228, 17, PEACH, L)
+	text(p, "Colour", 627, 296, 24, PEACH, L, "black")
+	self.swatches = {}
 	for i in ipairs(looks.paints) do
-		local x, y = 672 + (i - 1) % 6 * 102, 172 + math.floor((i - 1) / 6) * 76
+		local x, y = 672 + (i - 1) % 6 * 102, 352 + math.floor((i - 1) / 6) * 76
 		local ring, b = shape(p, "panel", x, y, 98, 72, YELLOW), shape(p, "panel", x, y, 86, 60, hex(looks.paints[i]))
 		self.swatches[i] = ring; hot(self, "paint", b, "paint", i)
 	end
-	for i = 0, looks.stickers do
-		local x, y = 725 + i % 3 * 206, 370 + math.floor(i / 3) * 62
-		local ring, b = shape(p, "panel", x, y, 202, 58, YELLOW), shape(p, "panel", x, y, 192, 48, hex("33323c"))
-		if i == 0 then text(p, "No sticker", x, y + 1, 18, WHITE) else shape(p, "sticker" .. i, x, y, 152, 44) end
-		self.stickers[i] = ring; hot(self, "paint", b, "sticker", i)
-	end
 	button(self, p, "paint", 130, 664, 190, "ESC", "BACK", "back")
-	self.key_help[#self.key_help + 1] = text(p, "Left / Right choose" .. DOT .. "Up / Down switch" .. DOT .. "or click", 246, 664, 16, PEACH, L)
-	text(p, "Free, and your friends see it too", 930, 640, 17, PEACH)
+	self.key_help[#self.key_help + 1] = text(p, "Up arrow to type" .. DOT .. "ENTER when done" .. DOT .. "Left / Right for colours", 246, 664, 16, PEACH, L)
+	text(p, "Free, and your friends see it too", 927, 500, 17, PEACH)
 
 	-- ----- Racing with friends -----
 	p = page(self, "online", nil, hex("28101e", 0.7))
@@ -427,8 +424,11 @@ function update(self, dt)
 	elseif hud.screen == "online" then show_online(self)
 	elseif hud.screen == "paint" then
 		for i, n in ipairs(self.swatches) do gui.set_enabled(n, i == hud.look[1]) end
-		for i = 0, looks.stickers do gui.set_enabled(self.stickers[i], i == hud.look[2]) end
-		for i, n in ipairs(self.shop_titles) do gui.set_color(n, not hud.touch and (hud.garage.row or 0) == i - 1 and YELLOW or PEACH) end
+		-- Where the box is, as parts of the window with y going down
+		local w, h = window.get_size()
+		local at, k = gui.get_screen_position(self.words), math.min(w / 1280, h / 720)
+		hud.words_box = { (at.x - 300 * k) / w, 1 - (at.y + 34 * k) / h, 600 * k / w, 68 * k / h }
+		gui.set_text(self.words_note, html5 and "Up to 24 letters, any language. Leave it empty for none." or "Typing works in the browser version.")
 	elseif hud.screen == "pause" then
 		gui.set_text(self.pause_title, hud.net and "STILL RACING!" or "PAUSED")
 		gui.set_text(self.pause_r, hud.net and "LEAVE" or "RESTART")
@@ -462,7 +462,6 @@ function update(self, dt)
 		local hp = 1 - hud.damage / 100
 		gui.set_size(self.hp, V3(math.max(1, 214 * hp), 18, 0)); gui.set_color(self.hp, health(hp))
 		gui.set_text(self.fps, hud.touch and "" or string.format("%d fps%s", hud.fps or 0, hud.auto and "  AUTOPILOT" or ""))
-		gui.set_text(self.bend, math.abs(hud.bend) > 0.007 and hud.phase == "race" and (hud.bend > 0 and "BEND  > > >" or "< < <  BEND") or "")
 		for i, d in ipairs(self.dots) do
 			local v = hud.dots[i]
 			gui.set_enabled(d, v ~= nil)

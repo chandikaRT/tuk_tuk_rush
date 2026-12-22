@@ -41,7 +41,7 @@ function M.enter(route, look)
 	if me.name == "" then me.field, me.text = "name", "Type your name first" return end
 	if #me.code > 0 and #me.code < 4 then me.text = "The code has four letters" return end
 	me.text = "Connecting...  (a sleeping server can take a minute to wake up)"
-	connect(#me.code == 4 and { t = "join", code = me.code, name = me.name, look = look } or { t = "create", name = me.name, route = route, look = look }, 90)
+	connect(#me.code == 4 and { t = "join", code = me.code, name = me.name, look = { look[1], 0 }, words = look[2] } or { t = "create", name = me.name, route = route, look = { look[1], 0 }, words = look[2] }, 90)
 end
 
 -- Reads what came in. on_start(message) begins a race; on_line(line) takes the race's own news.
