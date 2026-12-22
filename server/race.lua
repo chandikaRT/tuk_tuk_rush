@@ -1,6 +1,6 @@
 -- Runs the online races with the game's own rules (game/sim). Called by index.mjs; everything goes in and out as text.
 math.atan2 = math.atan2 or math.atan          -- the rules are written for the game's Lua 5.1
-local road, sim, wire, tracks = require "sim.road", require "sim.sim", require "sim.wire", require "data.tracks"
+local road, sim, wire, squeeze, tracks = require "sim.road", require "sim.sim", require "sim.wire", require "sim.squeeze", require "data.tracks"
 local M, races = {}, {}
 local LONGEST = tonumber(LONGEST_RACE) or 360                            -- seconds; then the race ends for everyone still out there
 local QUIET, GONE = 45, 300                    -- ticks without news from a player: let go of the controls, then autopilot
@@ -49,9 +49,12 @@ end
 
 function M.snapshot(id)
 	local r = races[id]
-	local s = wire.pack(r.st) .. "|" .. table.concat(r.events, ";")
-	r.events = {}
+	local line = wire.pack(r.st)
+	local s = (r.line and squeeze.pack(r.line, line) or line) .. "|" .. table.concat(r.events, ";")
+	r.line, r.events = line, {}
 	return s
 end
+-- The last line in full, for someone coming back: the next ones build on it
+function M.whole(id) return races[id].line or "" end
 function M.stop(id) races[id] = nil end
 return M

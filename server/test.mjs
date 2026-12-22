@@ -1,6 +1,7 @@
 // Starts the server and races three fake players over made-up connections (delay and jitter each way, in ms),
 // using the game's own online code. Checks the lobby, that everyone sees the same race, and how much data it takes.
 //   npm test            about a minute
+//   SERVER=wss://... npm test   the same against a server that's already running (the real delay comes on top)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,12 +10,13 @@ import { LuaFactory } from 'wasmoon';
 import WebSocket from 'ws';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), PORT = 5190, wait = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0; const check = (name, ok, info = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + '  ' + info); if (!ok) failed++; };
-const server = spawn(process.execPath, [path.join(HERE, 'index.mjs')], { env: { ...process.env, PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
-await new Promise(r => server.stdout.once('data', r));
+const REMOTE = process.env.SERVER;
+const server = REMOTE ? null : spawn(process.execPath, [path.join(HERE, 'index.mjs')], { env: { ...process.env, PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
+if (server) await new Promise(r => server.stdout.once('data', r));
 
 async function player(name, delay, jitter) {
   const f = new LuaFactory();
-  for (const p of ['sim/road', 'sim/rules', 'sim/layout', 'sim/ai', 'sim/sim', 'sim/wire', 'net/online', 'data/tracks']) await f.mountFile(p + '.lua', fs.readFileSync(path.join(HERE, '../game', p + '.lua'), 'utf8'));
+  for (const p of ['sim/road', 'sim/rules', 'sim/layout', 'sim/ai', 'sim/sim', 'sim/wire', 'sim/squeeze', 'net/online', 'data/tracks']) await f.mountFile(p + '.lua', fs.readFileSync(path.join(HERE, '../game', p + '.lua'), 'utf8'));
   const L = await f.createEngine(), me = { name, inbox: [], room: null, errors: [], bytes: 0, starts: 0, events: {} };
   let last = { in: 0, out: 0 };
   // Messages stay in order, as they do on a real connection
@@ -35,7 +37,7 @@ async function player(name, delay, jitter) {
       return string.format("%d|%s|%s|%.3f|%.3f|%s|%s|%s", st.tick, st.phase, table.concat(l, ","), o.fixes > 0 and o.moved / o.fixes or 0, o.worst, tostring(o.slack), table.concat(st.order, ","), string.format("%.2f", st.tuks[o.slot].damage)) end`);
   const [begin, receive, frame, state] = ['begin', 'receive', 'frame', 'state'].map(n => L.global.get(n));
   me.connect = () => new Promise(r => {
-    me.ws = new WebSocket('ws://127.0.0.1:' + PORT); me.ws.on('open', r);
+    me.ws = new WebSocket(REMOTE || 'ws://127.0.0.1:' + PORT); me.ws.on('open', r); me.ws.on('error', e => { console.log('connection error', e.message); process.exit(1); });
     me.ws.on('message', d => later('in', () => {
       const s = d.toString();
       if (s[0] === 's') { receive(s); me.raw = (me.raw || 0) + s.length; me.lines = (me.lines || 0) + 1; return; }
@@ -47,12 +49,15 @@ async function player(name, delay, jitter) {
   me.timer = setInterval(() => { const n = performance.now(); if (me.on && !me.frozen) { for (const k of frame(Math.min(0.1, (n - t) / 1000)).split(',')) if (k) me.events[k] = (me.events[k] || 0) + 1; me.frames++; me.cpu += performance.now() - n; } t = n; }, 16);
   await me.connect(); return me;
 }
-const a = await player('Amal', 40, 10), b = await player('Bimali', 120, 30), c = await player('Amal', 260, 80);
-a.say({ t: 'create', name: 'Amal<b>' }); await wait(200);
+// Against a real server the internet supplies most of the delay
+const D = REMOTE ? [[0, 0], [0, 0], [100, 40]] : [[40, 10], [120, 30], [260, 80]];
+const a = await player('Amal', ...D[0]), b = await player('Bimali', ...D[1]), c = await player('Amal', ...D[2]);
+if (REMOTE) { const t = performance.now(); await new Promise(r => { a.ws.once('pong', r); a.ws.ping(); }); console.log(`there and back: ${(performance.now() - t).toFixed(0)} ms`); }
+a.say({ t: 'create', name: 'Amal<b>' }); await wait(REMOTE ? 1500 : 200);
 check('a race gets a code', /^[A-Z]{4}$/.test(a.room?.code || ''), a.room?.code);
-b.say({ t: 'join', code: 'zzzz', name: 'B' }); await wait(400);
+b.say({ t: 'join', code: 'zzzz', name: 'B' }); await wait(REMOTE ? 1500 : 400);
 check('a wrong code is refused', b.errors[0] === 'No race with that code');
-b.say({ t: 'join', code: a.room.code.toLowerCase(), name: 'Bimali' }); c.say({ t: 'join', code: a.room.code, name: 'Amal' }); await wait(700);
+b.say({ t: 'join', code: a.room.code.toLowerCase(), name: 'Bimali' }); c.say({ t: 'join', code: a.room.code, name: 'Amal' }); await wait(REMOTE ? 2000 : 700);
 check('everyone is in the lobby', a.room.players.length === 3 && a.room.host && !b.room.host, a.room.players.map(p => p.name).join(', '));
 b.say({ t: 'start' }); await wait(200); check('only the host can start', a.starts === 0);
 a.ws.send('{"t":"start"'); a.ws.send('i,1,1'); a.ws.send('i,x,1,1,1,1'); a.say({ t: 'start' }); await wait(12000);
@@ -63,13 +68,13 @@ let s = near();
 check('all three are racing', s.every(q => q.phase === 'race'), s.map(q => `step ${q.tick}`).join(', '));
 const rate = [a, b, c].map((p, i) => (p.ws._socket.bytesRead - B0[i]) / (performance.now() - t0));
 check('little data', Math.max(...rate) < 8, rate.map(r => r.toFixed(1) + ' KB/s').join(', ') + ` (${(a.raw / a.lines / 100).toFixed(1)} unpacked)`);
-for (const [p, q, d] of [[a, s[0], 40], [b, s[1], 120], [c, s[2], 260]]) check(`corrections stay small with ${d} ms delay`, q.avg < 0.4, `average ${(q.avg * 100).toFixed(0)} cm, largest ${q.worst.toFixed(1)} m, controls ${q.slack} steps early, ${(p.cpu / p.frames).toFixed(2)} ms a frame`);
+for (const [p, q, d] of [[a, s[0], D[0][0]], [b, s[1], D[1][0]], [c, s[2], D[2][0]]]) check(`corrections stay small with ${d} ms ${REMOTE ? 'extra ' : ''}delay`, q.avg < 0.4, `average ${(q.avg * 100).toFixed(0)} cm, largest ${q.worst.toFixed(1)} m, controls ${q.slack} steps early, ${(p.cpu / p.frames).toFixed(2)} ms a frame`);
 // A connection drops: the autopilot takes over, and coming back picks up the same tuk
 const token = b.room.token, was = b.state().s[1]; b.ws.terminate(); await wait(4000);
 check('the others are told', a.room.players.length === 2);
 await b.connect(); b.say({ t: 'join', code: a.room.code, name: 'Bimali', token }); await wait(2500);
 const back = b.state(), all = a.state();
-check('coming back after a drop', b.starts === 2 && back.s[1] > was + 20 && Math.abs(back.s[1] - all.s[1]) < 12, `tuk at ${was.toFixed(0)} m, now ${back.s[1].toFixed(0)} m; others see ${all.s[1].toFixed(0)} m`);
+check('coming back after a drop', b.starts === 2 && (back.s[1] > was + 20 || +back.damage >= 100) && Math.abs(back.s[1] - all.s[1]) < 12, `tuk at ${was.toFixed(0)} m, now ${back.s[1].toFixed(0)} m; others see ${all.s[1].toFixed(0)} m${+back.damage >= 100 ? ' (knocked out)' : ''}`);
 // Hidden tab for a while
 c.frozen = true; await wait(4000); c.frozen = false; await wait(2500);
 check('a hidden tab catches up', Math.abs(c.state().tick - a.state().tick) < 60, `${c.state().tick - a.state().tick} steps apart`);
@@ -79,5 +84,5 @@ if (process.argv.includes('--full')) {
   s = near(); check('the race ends the same for everyone', s.every(q => q.phase === 'results' && q.order === s[0].order && q.damage !== undefined), 'order ' + s[0].order);
   check('back in the lobby afterwards', a.room.racing === false); a.say({ t: 'start' }); await wait(800); check('race again', a.starts === 2);
 }
-server.kill(); for (const p of [a, b, c]) { clearInterval(p.timer); p.ws.terminate(); }
+server?.kill(); for (const p of [a, b, c]) { clearInterval(p.timer); p.ws.terminate(); }
 process.exit(failed ? 1 : 0);

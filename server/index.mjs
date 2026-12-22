@@ -17,14 +17,14 @@ const STEP = 1000 / 60, EVERY = 6;                  // a snapshot every 6 steps:
 const IDLE = 10 * 60e3;                             // close rooms where nothing happens, so a free host can sleep
 
 const lua = new LuaFactory();
-for (const f of ['road', 'rules', 'layout', 'ai', 'sim', 'wire']) await lua.mountFile(`sim/${f}.lua`, fs.readFileSync(path.join(GAME, `sim/${f}.lua`), 'utf8'));
+for (const f of ['road', 'rules', 'layout', 'ai', 'sim', 'wire', 'squeeze']) await lua.mountFile(`sim/${f}.lua`, fs.readFileSync(path.join(GAME, `sim/${f}.lua`), 'utf8'));
 await lua.mountFile('data/tracks.lua', fs.readFileSync(path.join(GAME, 'data/tracks.lua'), 'utf8'));
 await lua.mountFile('race.lua', fs.readFileSync(path.join(HERE, 'race.lua'), 'utf8'));
 const L = await lua.createEngine();
 if (process.env.LONGEST_RACE) L.global.set('LONGEST_RACE', +process.env.LONGEST_RACE);      // seconds, for testing
 await L.doString(`package.path = "./?.lua;/?.lua;" .. package.path
-local r = require "race"; race_start, race_input, race_leave, race_advance, race_snapshot, race_stop = r.start, r.input, r.leave, r.advance, r.snapshot, r.stop`);
-const [start, input, leave, advance, snapshot, stop] = ['start', 'input', 'leave', 'advance', 'snapshot', 'stop'].map(n => L.global.get('race_' + n));
+local r = require "race"; race_start, race_input, race_leave, race_advance, race_snapshot, race_whole, race_stop = r.start, r.input, r.leave, r.advance, r.snapshot, r.whole, r.stop`);
+const [start, input, leave, advance, snapshot, whole, stop] = ['start', 'input', 'leave', 'advance', 'snapshot', 'whole', 'stop'].map(n => L.global.get('race_' + n));
 
 const rooms = new Map();
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';           // no I or O: too like 1 and 0
@@ -49,7 +49,7 @@ function enter(ws, room, name, token) {
   }
   p.ws = ws; ws.room = room; ws.player = p; room.used = Date.now();
   tell(room);
-  if (room.race && p.slot) send(p, { ...room.race.hello, you: p.slot });
+  if (room.race && p.slot) { send(p, { ...room.race.hello, you: p.slot }); const line = whole(room.code); if (line) send(p, `s||${line}|`); }
 }
 function begin(room) {
   if ([...rooms.values()].filter(r => r.race).length >= MAX_RACES) return tellAll(room, { t: 'error', text: 'The server is full right now. Try again in a minute' });
@@ -115,7 +115,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({
   server, maxPayload: 512,
   verifyClient: ({ origin }) => !ORIGINS.length || ORIGINS.includes(origin),
-  perMessageDeflate: { threshold: 200, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 5, memLevel: 7 } },   // snapshots repeat a lot, so they pack well
+  perMessageDeflate: process.env.NO_DEFLATE ? false : { threshold: 200, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 5, memLevel: 7 } },   // helps where the host lets it through
 });
 wss.on('connection', ws => {
   ws.alive = true; ws.budget = 200;

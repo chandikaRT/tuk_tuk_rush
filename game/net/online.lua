@@ -2,7 +2,7 @@
 -- ahead of it, so your own controls answer at once. Ten times a second the server says how things really are:
 -- take that over, replay what you pressed since then, and glide away whatever difference is left.
 -- No engine calls here, so server/test.mjs can try it with bad connections.
-local sim, wire = require "sim.sim", require "sim.wire"
+local sim, wire, squeeze = require "sim.sim", require "sim.wire", require "sim.squeeze"
 local M = {}
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 local SPARE = 3                 -- steps our controls should arrive before the server needs them
@@ -16,7 +16,9 @@ end
 -- A line from the server: s | how early our controls were | the race | what happened
 function M.receive(o, line)
 	local slack, race, events = line:match("^s|([^|]*)|([^|]*)|(.*)$")
+	race = race and squeeze.unpack(o.line, race)
 	if not race then return end
+	o.line = race
 	slack = tonumber(slack)
 	-- Run faster when our controls arrive late, slower when they arrive needlessly early
 	if slack then o.rate = 1 + max(-0.08, min(0.25, (SPARE - slack) * 0.015)) else o.rate = 1 end

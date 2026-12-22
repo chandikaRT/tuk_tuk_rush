@@ -18,18 +18,20 @@ Facts checked on 22 December 2026: <https://render.com/docs/free>.
        [tuk]
        server = wss://tuk-tuk-rush.onrender.com
 
-5. Put the web build online somewhere else, such as itch.io (it's 20 MB; the server's free data is better spent on races).
+5. `sh tools/bob.sh itch` makes `game/bundle/tuk-tuk-rush-web.zip`. On itch.io: Create new project, kind of project
+   **HTML**, upload the zip, tick "This file will be played in the browser", size 1280 x 720, tick the fullscreen button.
+   (The server's free data is better spent on races than on sending out the game.)
 6. Optional: in Render's settings set `ORIGINS` to the game's web address, so only your game can connect.
 
 What the free plan means: it sleeps after 15 quiet minutes and takes about a minute to wake (the game keeps trying and says so);
-5 GB of data a month, enough for roughly 500 hours of play added up over all players; and a tenth of a processor, so
+5 GB of data a month, enough for roughly 550 hours of play added up over all players; and a tenth of a processor, so
 `MAX_RACES` is 5 at a time. Don't add a payment method unless you want to pay for going over.
 
 ## How it works
 
 - `index.mjs`: rooms with four-letter codes, who's in them, and the clock. `race.lua`: runs each race.
 - Players send what they press, up to 30 times a second. The server sends the whole race back 10 times a second as a
-  compact line (`game/sim/wire.lua`), packed to about 2.7 KB a second per player.
+  compact line (`game/sim/wire.lua`), and only what changed (`squeeze.lua`): about 2.4 KB a second per player.
 - `game/net/online.lua` in the game runs the same rules slightly ahead, so your own controls feel instant, and corrects
   itself from the server's lines. The server alone decides hits, wrecks and results.
 - Someone who drops out is driven by the autopilot and gets their tuk back when they reconnect.

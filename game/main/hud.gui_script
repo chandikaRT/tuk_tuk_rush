@@ -167,7 +167,7 @@ function update(self, dt)
 		end
 		gui.set_text(self.go_hint, #o.code > 0 and "ENTER  join this race" or "ENTER  start a new race, or type a friend's code")
 		if o.step == "room" then
-			gui.set_text(self.room_code, o.room); gui.set_text(self.invite, "Friends type this code, or open  " .. (o.invite or ""))
+			gui.set_text(self.room_code, o.room); gui.set_text(self.invite, (o.invite or "") ~= "" and "Friends type this code, or open  " .. o.invite or "Friends press F and type this code")
 			for i, n in ipairs(self.people) do
 				local p = o.players[i]
 				gui.set_text(n, p and p.name .. (p.you and "  (you)" or "") .. (p.host and "  host" or "") or ""); gui.set_color(n, p and p.you and YELLOW or WHITE)

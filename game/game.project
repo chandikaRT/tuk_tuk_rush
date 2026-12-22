@@ -53,3 +53,6 @@ shared_state = 1
 
 [sound]
 max_component_count = 64
+
+[tuk]
+server = wss://tuk-tuk-rush.onrender.com
