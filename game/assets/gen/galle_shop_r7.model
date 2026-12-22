@@ -1,0 +1,10 @@
+mesh: "/assets/gen/galle_shop_r7.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/world.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/galle.png"
+  }
+}

@@ -4,7 +4,7 @@ profiles {
   name: "World"
   platforms {
     os: OS_ID_GENERIC
-    formats { format: TEXTURE_FORMAT_RGBA compression_level: BEST }
+    formats { format: TEXTURE_FORMAT_RGBA compression_level: BEST compression_type: COMPRESSION_TYPE_BASIS_UASTC }
     mipmaps: true
   }
 }

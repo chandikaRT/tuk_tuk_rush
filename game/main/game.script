@@ -10,8 +10,7 @@ for i, c in ipairs({ "b3122e", "1f6fb5", "178a4c", "e1a91a", "6b2d8f", "e0567a",
 end
 local YELLOW, RED, WHITE, GREEN = vmath.vector4(0.96, 0.77, 0.27, 1), vmath.vector4(1, 0.42, 0.36, 1), vmath.vector4(1), vmath.vector4(0.45, 0.9, 0.45, 1)
 local FOV = 0.925                       -- 53 degrees, as in the web version
-local ROUTE = "pettah"
-local STREETS = { pettah = require "data.street_pettah" }   -- named in full, or Defold leaves the file out of the build
+local STREETS = { galle = require "data.street_galle", marine = require "data.street_marine", pettah = require "data.street_pettah" }   -- named in full, or Defold leaves the file out of the build
 local SAVE = sys.get_save_file("tuk_tuk_rush", "save")
 local HITS = { "WHAM!", "THWACK!", "BAM!", "OOF!" }
 
@@ -58,12 +57,14 @@ end
 -- ----- Starting and ending a race -----
 -- m: the server's start message, for a race with friends
 local function new_race(self, m)
+	local id = m and m.route or self.choice
+	if self.route ~= id then self.route, self.track = id, road.new(tracks[id]) end
 	if self.world then
 		street.delete(self.world)
 		for _, o in ipairs(self.tuks) do unmake(o) end
 		for _, c in pairs(self.cars) do unmake(c) end
 	end
-	local rt = tracks[ROUTE]
+	local rt = tracks[id]
 	local humans, slot = { { name = "YOU" } }, 1
 	if m then
 		humans, slot = {}, m.you
@@ -75,7 +76,8 @@ local function new_race(self, m)
 	if not m then for _, r in ipairs(self.state.tuks) do r.s = r.s + self.from end end
 	self.me = self.state.tuks[slot]
 	self.net = m and online.new(self.state, slot, link.send) or nil
-	self.world = street.new(self.track, STREETS[ROUTE], self.state.layout, m and 0 or self.from)
+	self.world = street.new(self.track, STREETS[id], self.state.layout, m and 0 or self.from)
+	go.set("/sky#model", "line", vmath.vector4(id == "marine" and 0 or 1, 0, 0, 0))     -- no city on the horizon by the sea
 	self.tuks, self.cars, self.lean = {}, {}, {}
 	for i in ipairs(self.state.tuks) do
 		local o = make(i == slot and "tuk_player" or "tuk", 1.5, 2.6)
@@ -93,7 +95,7 @@ local function leave_online(self)
 	hud.screen = "menu"
 end
 
-local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name }) end
+local function save(self) sys.save(SAVE, { wallet = self.wallet, muted = audio.muted, name = hud.online.name, route = self.choice }) end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
@@ -111,7 +113,11 @@ function init(self)
 	self.wallet = tonumber(saved.wallet) or 0
 	audio.mute(saved.muted == true)
 	hud.online.name = type(saved.name) == "string" and saved.name or ""
-	self.track = road.new(tracks[ROUTE])
+	self.choice = tracks[saved.route or ""] and saved.route ~= "order" and saved.route or tracks.order[1]
+	if html5 then
+		local asked = html5.run("(location.search.match(/route=([a-z]+)/)||[0,''])[1]")           -- testing: ?route=marine
+		for _, id in ipairs(tracks.order) do if asked == id then self.choice = id end end
+	else self.choice = sys.get_config_string("tuk.route", self.choice) end
 	new_race(self)
 	hud.screen = self.auto and "race" or "menu"
 	self.tester = self.auto
@@ -302,7 +308,7 @@ function update(self, dt)
 
 	-- For the display
 	hud.speed, hud.time, hud.damage, hud.auto, hud.count, hud.phase = me.v * 3.6, st.t, math.min(100, me.damage), self.auto, st.count, st.phase
-	hud.bend, hud.length, hud.wallet, hud.muted, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, audio.muted, tracks[ROUTE].name
+	hud.bend, hud.length, hud.wallet, hud.muted, hud.about, hud.route = road.curvature(self.track, me.s + 45), self.track.length, self.wallet, audio.muted, tracks[self.route].about, tracks[self.route].name
 	hud.pos, hud.field, hud.out, hud.done = sim.position(st, me), #st.tuks, me.wrecked, me.finished
 	hud.dots = {}
 	hud.net, hud.lost = self.net ~= nil, hud.online.lost
@@ -333,9 +339,19 @@ function update(self, dt)
 	end
 end
 
+-- The route before or after this one
+local function next_route(id, step)
+	local l = tracks.order
+	for i, r in ipairs(l) do if r == id then return l[(i - 1 + step) % #l + 1] end end
+	return l[1]
+end
+
 local HOLD = { [hash("gas")] = "gas", [hash("brake")] = "brake", [hash("left")] = "left", [hash("right")] = "right" }
 function on_input(self, id, action)
-	if HOLD[id] and hud.screen ~= "online" then
+	local step = action.pressed and (id == hash("left") and -1 or id == hash("right") and 1)
+	if step and hud.screen == "menu" then
+		audio.play("click"); self.choice = next_route(self.choice, step); new_race(self); save(self)
+	elseif HOLD[id] and hud.screen ~= "online" then
 		if action.pressed then self.input[HOLD[id]] = true elseif action.released then self.input[HOLD[id]] = false end
 	elseif id ~= hash("text") and not action.pressed and not (id == hash("rub") and action.repeated) then return
 	elseif id == hash("kick_left") then self.input.kick = -1
@@ -343,9 +359,10 @@ function on_input(self, id, action)
 	elseif hud.screen == "online" then
 		local before = hud.online.step
 		if id == hash("text") then lobby.type(action.text)
+		elseif step and before == "room" then lobby.route(next_route(hud.online.route, step))
 		elseif id == hash("rub") then lobby.rub()
 		elseif id == hash("switch") then lobby.switch()
-		elseif id == hash("enter") or id == hash("ok") and before == "room" then audio.play("click"); lobby.enter(); save(self)
+		elseif id == hash("enter") or id == hash("ok") and before == "room" then audio.play("click"); lobby.enter(self.choice); save(self)
 		elseif id == hash("back") then audio.play("click"); if before == "form" then hud.screen = "menu" else lobby.leave() end end
 	elseif id == hash("text") or id == hash("rub") or id == hash("switch") then return
 	elseif id == hash("friends") then

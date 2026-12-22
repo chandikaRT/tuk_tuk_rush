@@ -46,14 +46,14 @@ unzip it into `third_party/indian-street-sampler/`.
   - `rules.lua`: all the numbers (grip, damage, kicks, vehicles, rivals, prizes). Tune here.
   - `sim.lua`: driving, collisions, damage, kicks, traffic, standings, payouts. `ai.lua`: how rivals drive and fight.
   - `layout.lua`: where hazards and kerbside things go. `road.lua`: the bending road.
-- `data/tracks.lua`: each route's bends and difficulty.
+- `data/tracks.lua`: each route's bends and difficulty. What stands beside them: `sim/layout.lua` (kerbside), `render/street.lua` (buildings, sea).
 - `net/`: races with friends. `online.lua` keeps our race in step with the server's, `link.lua` is the connection; `sim/wire.lua` is what's sent.
 - `render/`: the street, materials, effects and render script.
 - `main/`: `game.script` runs the race and draws it, `hud.gui_script` is everything on screen, `shared.lua` links them.
 
 ## Testing
 
-- `luajit tests/run.lua 1 20` checks the rules and runs races with seeds 1 to 20; `tests/causes.lua 1 20` shows where damage comes from.
-- On the web: `?auto` (autopilot), `?start=2500` (metres down the road), `?seed=5` (repeat the same race). In a race, T toggles the autopilot.
-- On Windows the same are `--config=tuk.autopilot=1`, `--config=tuk.start=2500` and `--config=tuk.seed=5`.
+- `luajit tests/run.lua 1 20 marine` checks the rules and runs races with seeds 1 to 20 on a route (Pettah if left out); `tests/causes.lua 1 20` shows where damage comes from.
+- On the web: `?auto` (autopilot), `?start=2500` (metres down the road), `?seed=5` (repeat the same race), `?route=marine`. In a race, T toggles the autopilot.
+- On Windows the same are `--config=tuk.autopilot=1`, `--config=tuk.start=2500`, `--config=tuk.seed=5` and `--config=tuk.route=marine`.
 - Races driven by the autopilot or started part-way don't pay into the wallet.

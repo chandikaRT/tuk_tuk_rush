@@ -1597,6 +1597,6 @@ setTimeout(addSoundCredits, 3000);
 // GLB models for the Defold version (see tools/export/README.md).
 if (new URLSearchParams(location.search).has('export')) {
   window.tukExport = { THREE, models, buildBuilding, buildProp, buildVehicle, buildDecor, buildHazard, buildTuk,
-    roadTex, paveTex, kerbTex, paintSky, skyline };
+    roadTex, paveTex, kerbTex, grassTex, doubleTrackTex, boulderTex, seaTex, paintSky, skyline };
   import('./tools/export/exporter.js');
 }

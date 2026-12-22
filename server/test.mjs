@@ -25,8 +25,8 @@ async function player(name, delay, jitter) {
   await L.doString(`math.atan2 = math.atan2 or math.atan; unpack = unpack or table.unpack
     package.path = "./?.lua;/?.lua;" .. package.path
     local road, sim, online, tracks = require "sim.road", require "sim.sim", require "net.online", require "data.tracks"
-    local t, o = tracks.pettah, nil
-    function begin(seed, names, slot) local h = {}; for n in (names .. "\\n"):gmatch("([^\\n]*)\\n") do h[#h + 1] = { name = n } end
+    local t, o = nil, nil
+    function begin(seed, names, slot, route) t = tracks[route]; local h = {}; for n in (names .. "\\n"):gmatch("([^\\n]*)\\n") do h[#h + 1] = { name = n } end
       o = online.new(sim.new(road.new(t), { seed = seed, humans = h, skill = t.skill, traffic = t.traffic, oncoming = t.oncoming }), slot, js_send) end
     function receive(line) if o then online.receive(o, line) end end
     function frame(dt) if not o then return "" end
@@ -41,7 +41,7 @@ async function player(name, delay, jitter) {
     me.ws.on('message', d => later('in', () => {
       const s = d.toString();
       if (s[0] === 's') { receive(s); me.raw = (me.raw || 0) + s.length; me.lines = (me.lines || 0) + 1; return; }
-      const m = JSON.parse(s); if (m.t === 'room') me.room = m; else if (m.t === 'error') me.errors.push(m.text); else if (m.t === 'start') { me.starts++; begin(m.seed, m.names.join('\n'), m.you); me.on = true; }
+      const m = JSON.parse(s); if (m.t === 'room') me.room = m; else if (m.t === 'error') me.errors.push(m.text); else if (m.t === 'start') { me.starts++; begin(m.seed, m.names.join('\n'), m.you, m.route); me.on = true; }
     }));
   });
   me.say = m => me.ws.send(JSON.stringify(m)); me.state = () => { const [tick, phase, s, avg, worst, slack, order, damage] = state().split('|'); return { tick: +tick, phase, s: s.split(',').map(Number), avg: +avg, worst: +worst, slack, order, damage }; };
@@ -59,6 +59,8 @@ b.say({ t: 'join', code: 'zzzz', name: 'B' }); await wait(REMOTE ? 1500 : 400);
 check('a wrong code is refused', b.errors[0] === 'No race with that code');
 b.say({ t: 'join', code: a.room.code.toLowerCase(), name: 'Bimali' }); c.say({ t: 'join', code: a.room.code, name: 'Amal' }); await wait(REMOTE ? 2000 : 700);
 check('everyone is in the lobby', a.room.players.length === 3 && a.room.host && !b.room.host, a.room.players.map(p => p.name).join(', '));
+b.say({ t: 'route', route: 'pettah' }); a.say({ t: 'route', route: process.env.ROUTE || 'marine' }); await wait(REMOTE ? 800 : 300);
+check('the host picks the route', b.room.route === (process.env.ROUTE || 'marine'), b.room.route);
 b.say({ t: 'start' }); await wait(200); check('only the host can start', a.starts === 0);
 a.ws.send('{"t":"start"'); a.ws.send('i,1,1'); a.ws.send('i,x,1,1,1,1'); a.say({ t: 'start' }); await wait(12000);
 const B0 = [a, b, c].map(p => p.ws._socket.bytesRead), t0 = performance.now();

@@ -6,21 +6,22 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 4.5,
    "floors": 3,
-   "tris": 138,
-   "verts": 276,
+   "tris": 492,
+   "verts": 932,
    "lo": [
-    -12.74,
+    -12.57,
     0,
     -2.25
    ],
    "hi": [
     -6.28,
-    14.8,
-    2.41
+    11.8,
+    2.25
    ]
   },
   {
@@ -28,19 +29,20 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 5.5,
    "floors": 4,
-   "tris": 360,
-   "verts": 720,
+   "tris": 232,
+   "verts": 464,
    "lo": [
-    -14.28,
+    -13.38,
     0,
     -2.75
    ],
    "hi": [
-    -6.35,
+    -5.55,
     12.6,
     2.75
    ]
@@ -50,20 +52,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 6,
    "floors": 5,
-   "tris": 1108,
-   "verts": 2216,
+   "tris": 204,
+   "verts": 356,
    "lo": [
-    -14,
+    -13.68,
     0,
     -3
    ],
    "hi": [
     -6.28,
-    17.6,
+    17.1,
     3
    ]
   },
@@ -72,19 +75,20 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 6.5,
    "floors": 6,
-   "tris": 104,
-   "verts": 156,
+   "tris": 204,
+   "verts": 356,
    "lo": [
-    -12.99,
+    -12.88,
     0,
     -3.25
    ],
    "hi": [
-    -6.35,
+    -6.28,
     20.1,
     3.25
    ]
@@ -94,20 +98,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 7,
    "floors": 2,
-   "tris": 404,
-   "verts": 756,
+   "tris": 356,
+   "verts": 660,
    "lo": [
-    -13.37,
+    -13.27,
     0,
     -3.5
    ],
    "hi": [
-    -6.35,
-    8.83,
+    -6.28,
+    8.6,
     3.5
    ]
   },
@@ -116,20 +121,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 7.5,
    "floors": 5,
-   "tris": 1124,
-   "verts": 2196,
+   "tris": 156,
+   "verts": 312,
    "lo": [
-    -13.9,
+    -13.81,
     0,
     -3.75
    ],
    "hi": [
     -6.35,
-    17.1,
+    15.6,
     3.75
    ]
   },
@@ -138,14 +144,15 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 8,
    "floors": 4,
-   "tris": 360,
-   "verts": 720,
+   "tris": 444,
+   "verts": 836,
    "lo": [
-    -14.1,
+    -13.11,
     0,
     -4
    ],
@@ -160,19 +167,20 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 9,
    "floors": 6,
-   "tris": 1858,
-   "verts": 3664,
+   "tris": 278,
+   "verts": 504,
    "lo": [
-    -14.04,
+    -13.83,
     0,
     -4.5
    ],
    "hi": [
-    -5.55,
+    -6.28,
     20.1,
     4.5
    ]
@@ -182,20 +190,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 10,
    "floors": 3,
-   "tris": 132,
-   "verts": 264,
+   "tris": 140,
+   "verts": 228,
    "lo": [
-    -13,
+    -13.64,
     0,
     -5
    ],
    "hi": [
-    -6.28,
-    9.6,
+    -6.35,
+    11.1,
     5
    ]
   },
@@ -204,20 +213,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": -1,
    "len": 12,
    "floors": 5,
-   "tris": 412,
-   "verts": 824,
+   "tris": 312,
+   "verts": 572,
    "lo": [
-    -14.13,
+    -13.82,
     0,
     -6
    ],
    "hi": [
     -6.28,
-    17.85,
+    20.8,
     6
    ]
   },
@@ -226,6 +236,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": -1,
    "len": 10,
@@ -233,7 +244,7 @@
    "tris": 120,
    "verts": 236,
    "lo": [
-    -14.32,
+    -13.66,
     0,
     -5.3
    ],
@@ -248,6 +259,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": -1,
    "len": 13,
@@ -255,7 +267,7 @@
    "tris": 144,
    "verts": 284,
    "lo": [
-    -14.88,
+    -14.56,
     0,
     -6.8
    ],
@@ -270,6 +282,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": -1,
    "len": 16,
@@ -277,7 +290,7 @@
    "tris": 156,
    "verts": 308,
    "lo": [
-    -14.25,
+    -14.1,
     0,
     -8.3
    ],
@@ -292,20 +305,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kade",
    "side": -1,
    "len": 5,
    "floors": 1,
-   "tris": 108,
-   "verts": 216,
+   "tris": 96,
+   "verts": 188,
    "lo": [
-    -12.02,
+    -11.74,
     0,
     -2.7
    ],
    "hi": [
-    -5.74,
-    3.89,
+    -5.7,
+    4.4,
     2.7
    ]
   },
@@ -314,20 +328,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kade",
    "side": -1,
    "len": 7,
    "floors": 1,
-   "tris": 144,
-   "verts": 288,
+   "tris": 132,
+   "verts": 260,
    "lo": [
-    -11.4,
+    -11.79,
     0,
     -3.7
    ],
    "hi": [
-    -5.73,
-    3.84,
+    -5.7,
+    4.4,
     3.7
    ]
   },
@@ -336,6 +351,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kovil",
    "side": -1,
    "len": 14,
@@ -358,6 +374,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "mosque",
    "side": -1,
    "len": 16,
@@ -380,6 +397,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "temple",
    "side": -1,
    "len": 18,
@@ -393,7 +411,7 @@
    ],
    "hi": [
     -4.7,
-    7.9,
+    7.84,
     10.7
    ]
   },
@@ -402,20 +420,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 4.5,
    "floors": 3,
-   "tris": 326,
-   "verts": 652,
+   "tris": 400,
+   "verts": 800,
    "lo": [
-    5.55,
+    6.28,
     0,
     -2.25
    ],
    "hi": [
-    13.22,
-    11.6,
+    13.42,
+    9.6,
     2.25
    ]
   },
@@ -424,20 +443,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 5.5,
    "floors": 4,
-   "tris": 776,
-   "verts": 1500,
+   "tris": 442,
+   "verts": 832,
    "lo": [
     6.28,
     0,
     -2.75
    ],
    "hi": [
-    12.92,
-    14.82,
+    13.34,
+    14.6,
     2.75
    ]
   },
@@ -446,20 +466,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 6,
    "floors": 5,
-   "tris": 1332,
-   "verts": 2612,
+   "tris": 876,
+   "verts": 1752,
    "lo": [
     6.28,
     0,
     -3
    ],
    "hi": [
-    12.64,
-    17.6,
+    12.97,
+    17.82,
     3
    ]
   },
@@ -468,19 +489,20 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 6.5,
    "floors": 6,
-   "tris": 1388,
-   "verts": 2724,
+   "tris": 290,
+   "verts": 528,
    "lo": [
     6.28,
     0,
     -3.25
    ],
    "hi": [
-    14.19,
+    14.28,
     20.1,
     3.25
    ]
@@ -490,20 +512,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 7,
    "floors": 2,
-   "tris": 658,
-   "verts": 1264,
+   "tris": 178,
+   "verts": 304,
    "lo": [
-    6.28,
+    5.55,
     0,
     -3.5
    ],
    "hi": [
-    12.49,
-    8.6,
+    12.92,
+    8.1,
     3.5
    ]
   },
@@ -512,20 +535,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 7.5,
    "floors": 5,
-   "tris": 252,
-   "verts": 452,
+   "tris": 182,
+   "verts": 364,
    "lo": [
     6.28,
     0,
     -3.75
    ],
    "hi": [
-    12.63,
-    17.81,
+    12.49,
+    15.6,
     3.75
    ]
   },
@@ -534,20 +558,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 8,
    "floors": 4,
-   "tris": 384,
-   "verts": 768,
+   "tris": 160,
+   "verts": 320,
    "lo": [
-    6.35,
+    6.28,
     0,
     -4
    ],
    "hi": [
-    12.69,
-    14.81,
+    12.68,
+    12.6,
     4
    ]
   },
@@ -556,20 +581,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 9,
    "floors": 6,
-   "tris": 1536,
-   "verts": 3072,
+   "tris": 506,
+   "verts": 1012,
    "lo": [
     6.28,
     0,
     -4.5
    ],
    "hi": [
-    13.55,
-    20.84,
+    12.85,
+    20.81,
     4.5
    ]
   },
@@ -578,20 +604,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 10,
    "floors": 3,
-   "tris": 540,
-   "verts": 1028,
+   "tris": 1104,
+   "verts": 2156,
    "lo": [
     5.55,
     0,
     -5
    ],
    "hi": [
-    12.59,
-    11.8,
+    13.6,
+    14.8,
     5
    ]
   },
@@ -600,20 +627,21 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "shop",
    "side": 1,
    "len": 12,
    "floors": 5,
-   "tris": 372,
-   "verts": 692,
+   "tris": 176,
+   "verts": 300,
    "lo": [
-    6.28,
+    6.35,
     0,
     -6
    ],
    "hi": [
-    13.24,
-    17.83,
+    13.41,
+    17.1,
     6
    ]
   },
@@ -622,6 +650,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": 1,
    "len": 10,
@@ -634,7 +663,7 @@
     -5.3
    ],
    "hi": [
-    14.67,
+    14.92,
     9.6,
     5.3
    ]
@@ -644,6 +673,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": 1,
    "len": 13,
@@ -656,7 +686,7 @@
     -6.8
    ],
    "hi": [
-    15.1,
+    15.15,
     9.6,
     6.8
    ]
@@ -666,6 +696,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "colonial",
    "side": 1,
    "len": 16,
@@ -678,7 +709,7 @@
     -8.3
    ],
    "hi": [
-    14.31,
+    14.4,
     9.6,
     8.3
    ]
@@ -688,6 +719,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kade",
    "side": 1,
    "len": 5,
@@ -700,7 +732,7 @@
     -2.7
    ],
    "hi": [
-    11.36,
+    11.99,
     4.4,
     2.7
    ]
@@ -710,6 +742,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kade",
    "side": 1,
    "len": 7,
@@ -717,13 +750,13 @@
    "tris": 144,
    "verts": 288,
    "lo": [
-    5.73,
+    5.74,
     0,
     -3.7
    ],
    "hi": [
-    11.45,
-    3.85,
+    11.72,
+    3.87,
     3.7
    ]
   },
@@ -732,6 +765,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "kovil",
    "side": 1,
    "len": 14,
@@ -754,6 +788,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "mosque",
    "side": 1,
    "len": 16,
@@ -776,6 +811,7 @@
    "atlas": "pettah",
    "cutout": false,
    "type": "building",
+   "route": "pettah",
    "kind": "temple",
    "side": 1,
    "len": 18,
@@ -789,7 +825,7 @@
    ],
    "hi": [
     16.92,
-    8.08,
+    7.67,
     10.7
    ]
   },
@@ -1619,253 +1655,6 @@
    ]
   },
   {
-   "name": "bus_0",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "bus",
-   "tris": 288,
-   "verts": 368,
-   "lo": [
-    -1.2,
-    0,
-    -5.52
-   ],
-   "hi": [
-    1.2,
-    3.25,
-    5.52
-   ]
-  },
-  {
-   "name": "bus_1",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "bus",
-   "tris": 288,
-   "verts": 368,
-   "lo": [
-    -1.2,
-    0,
-    -5.52
-   ],
-   "hi": [
-    1.2,
-    3.25,
-    5.52
-   ]
-  },
-  {
-   "name": "bus_2",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "bus",
-   "tris": 288,
-   "verts": 368,
-   "lo": [
-    -1.2,
-    0,
-    -5.52
-   ],
-   "hi": [
-    1.2,
-    3.25,
-    5.52
-   ]
-  },
-  {
-   "name": "bus_3",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "bus",
-   "tris": 288,
-   "verts": 368,
-   "lo": [
-    -1.2,
-    0,
-    -5.52
-   ],
-   "hi": [
-    1.2,
-    3.25,
-    5.52
-   ]
-  },
-  {
-   "name": "van_0",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "van",
-   "tris": 264,
-   "verts": 320,
-   "lo": [
-    -1,
-    0,
-    -2.42
-   ],
-   "hi": [
-    1,
-    2.3,
-    2.42
-   ]
-  },
-  {
-   "name": "van_2",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "van",
-   "tris": 264,
-   "verts": 320,
-   "lo": [
-    -1,
-    0,
-    -2.42
-   ],
-   "hi": [
-    1,
-    2.3,
-    2.42
-   ]
-  },
-  {
-   "name": "van_3",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "van",
-   "tris": 264,
-   "verts": 320,
-   "lo": [
-    -1,
-    0,
-    -2.42
-   ],
-   "hi": [
-    1,
-    2.3,
-    2.42
-   ]
-  },
-  {
-   "name": "car_0",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
-   "name": "car_1",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
-   "name": "car_2",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
-   "name": "car_3",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
-   "name": "car_4",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
-   "name": "car_5",
-   "atlas": "vehicles",
-   "cutout": true,
-   "type": "vehicle",
-   "kind": "car",
-   "tris": 252,
-   "verts": 296,
-   "lo": [
-    -0.95,
-    0,
-    -2.17
-   ],
-   "hi": [
-    0.95,
-    1.47,
-    2.17
-   ]
-  },
-  {
    "name": "tuk",
    "atlas": "tuk",
    "cutout": false,
@@ -1900,32 +1689,1490 @@
     1.6,
     0.04
    ]
+  },
+  {
+   "name": "galle_shop_l0",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 5,
+   "floors": 2,
+   "tris": 72,
+   "verts": 144,
+   "lo": [
+    -13.54,
+    0,
+    -2.5
+   ],
+   "hi": [
+    -6.35,
+    6.6,
+    2.5
+   ]
+  },
+  {
+   "name": "galle_shop_l1",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 6,
+   "floors": 3,
+   "tris": 96,
+   "verts": 192,
+   "lo": [
+    -13.48,
+    0,
+    -3
+   ],
+   "hi": [
+    -6.28,
+    9.6,
+    3
+   ]
+  },
+  {
+   "name": "galle_shop_l2",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 7,
+   "floors": 4,
+   "tris": 800,
+   "verts": 1548,
+   "lo": [
+    -13.54,
+    0,
+    -3.5
+   ],
+   "hi": [
+    -6.28,
+    14.1,
+    3.5
+   ]
+  },
+  {
+   "name": "galle_shop_l3",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 8,
+   "floors": 5,
+   "tris": 428,
+   "verts": 804,
+   "lo": [
+    -13.44,
+    0,
+    -4
+   ],
+   "hi": [
+    -5.55,
+    17.6,
+    4
+   ]
+  },
+  {
+   "name": "galle_shop_l4",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 9,
+   "floors": 3,
+   "tris": 74,
+   "verts": 148,
+   "lo": [
+    -12.3,
+    0,
+    -4.5
+   ],
+   "hi": [
+    -6.35,
+    9.6,
+    4.5
+   ]
+  },
+  {
+   "name": "galle_shop_l5",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 10,
+   "floors": 4,
+   "tris": 108,
+   "verts": 216,
+   "lo": [
+    -13.95,
+    0,
+    -5
+   ],
+   "hi": [
+    -6.35,
+    12.6,
+    5
+   ]
+  },
+  {
+   "name": "galle_shop_l6",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 12,
+   "floors": 2,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    -12.52,
+    0,
+    -6
+   ],
+   "hi": [
+    -6.35,
+    6.6,
+    6
+   ]
+  },
+  {
+   "name": "galle_shop_l7",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": -1,
+   "len": 14,
+   "floors": 6,
+   "tris": 2602,
+   "verts": 5152,
+   "lo": [
+    -12.98,
+    0,
+    -7
+   ],
+   "hi": [
+    -6.35,
+    23.8,
+    7
+   ]
+  },
+  {
+   "name": "galle_tower_l8",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "tower",
+   "side": -1,
+   "len": 18,
+   "floors": 12,
+   "tris": 276,
+   "verts": 396,
+   "lo": [
+    -23.62,
+    0,
+    -9
+   ],
+   "hi": [
+    -7.22,
+    38.3,
+    9
+   ]
+  },
+  {
+   "name": "galle_tower_l9",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "tower",
+   "side": -1,
+   "len": 24,
+   "floors": 16,
+   "tris": 276,
+   "verts": 396,
+   "lo": [
+    -24.53,
+    0,
+    -12
+   ],
+   "hi": [
+    -7.22,
+    50.3,
+    12
+   ]
+  },
+  {
+   "name": "galle_modern_l10",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "modern",
+   "side": -1,
+   "len": 14,
+   "floors": 6,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    -16.91,
+    0,
+    -7
+   ],
+   "hi": [
+    -7.3,
+    22.4,
+    7
+   ]
+  },
+  {
+   "name": "galle_modern_l11",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "modern",
+   "side": -1,
+   "len": 18,
+   "floors": 10,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    -15.52,
+    0,
+    -9
+   ],
+   "hi": [
+    -7.3,
+    35.2,
+    9
+   ]
+  },
+  {
+   "name": "galle_house_l12",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "house",
+   "side": -1,
+   "len": 11,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -20.96,
+    0,
+    -6
+   ],
+   "hi": [
+    -7.22,
+    8.2,
+    6
+   ]
+  },
+  {
+   "name": "galle_house_l13",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "house",
+   "side": -1,
+   "len": 13,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -20.23,
+    0,
+    -7
+   ],
+   "hi": [
+    -7.22,
+    8.2,
+    7
+   ]
+  },
+  {
+   "name": "galle_construction_l14",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "construction",
+   "side": -1,
+   "len": 18,
+   "floors": 6,
+   "tris": 316,
+   "verts": 632,
+   "lo": [
+    -19.3,
+    0,
+    -9
+   ],
+   "hi": [
+    -7.32,
+    18.25,
+    9
+   ]
+  },
+  {
+   "name": "galle_colonial_l15",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "colonial",
+   "side": -1,
+   "len": 12,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -14.99,
+    0,
+    -6.3
+   ],
+   "hi": [
+    -6.7,
+    9.6,
+    6.3
+   ]
+  },
+  {
+   "name": "galle_colonial_l16",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "colonial",
+   "side": -1,
+   "len": 16,
+   "floors": 2,
+   "tris": 156,
+   "verts": 308,
+   "lo": [
+    -14.59,
+    0,
+    -8.3
+   ],
+   "hi": [
+    -6.7,
+    9.6,
+    8.3
+   ]
+  },
+  {
+   "name": "galle_kade_l17",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "kade",
+   "side": -1,
+   "len": 6,
+   "floors": 1,
+   "tris": 120,
+   "verts": 236,
+   "lo": [
+    -11.81,
+    0,
+    -3.2
+   ],
+   "hi": [
+    -5.7,
+    4.4,
+    3.2
+   ]
+  },
+  {
+   "name": "galle_kovil_l18",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "kovil",
+   "side": -1,
+   "len": 14,
+   "floors": 1,
+   "tris": 404,
+   "verts": 600,
+   "lo": [
+    -16.3,
+    0,
+    -7
+   ],
+   "hi": [
+    -7.3,
+    16.62,
+    7
+   ]
+  },
+  {
+   "name": "galle_shop_r0",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 5,
+   "floors": 2,
+   "tris": 272,
+   "verts": 492,
+   "lo": [
+    5.55,
+    0,
+    -2.5
+   ],
+   "hi": [
+    13.33,
+    8.83,
+    2.5
+   ]
+  },
+  {
+   "name": "galle_shop_r1",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 6,
+   "floors": 3,
+   "tris": 212,
+   "verts": 372,
+   "lo": [
+    6.28,
+    0,
+    -3
+   ],
+   "hi": [
+    12.61,
+    11.8,
+    3
+   ]
+  },
+  {
+   "name": "galle_shop_r2",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 7,
+   "floors": 4,
+   "tris": 248,
+   "verts": 444,
+   "lo": [
+    6.35,
+    0,
+    -3.5
+   ],
+   "hi": [
+    13.46,
+    14.83,
+    3.5
+   ]
+  },
+  {
+   "name": "galle_shop_r3",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 8,
+   "floors": 5,
+   "tris": 1042,
+   "verts": 2032,
+   "lo": [
+    6.35,
+    0,
+    -4
+   ],
+   "hi": [
+    12.74,
+    17.1,
+    4
+   ]
+  },
+  {
+   "name": "galle_shop_r4",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 9,
+   "floors": 3,
+   "tris": 180,
+   "verts": 360,
+   "lo": [
+    5.55,
+    0,
+    -4.5
+   ],
+   "hi": [
+    13.25,
+    11.83,
+    4.5
+   ]
+  },
+  {
+   "name": "galle_shop_r5",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 10,
+   "floors": 4,
+   "tris": 720,
+   "verts": 1440,
+   "lo": [
+    6.35,
+    0,
+    -5
+   ],
+   "hi": [
+    13.65,
+    12.6,
+    5
+   ]
+  },
+  {
+   "name": "galle_shop_r6",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 12,
+   "floors": 2,
+   "tris": 164,
+   "verts": 276,
+   "lo": [
+    6.28,
+    0,
+    -6
+   ],
+   "hi": [
+    13.22,
+    8.1,
+    6
+   ]
+  },
+  {
+   "name": "galle_shop_r7",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "shop",
+   "side": 1,
+   "len": 14,
+   "floors": 6,
+   "tris": 156,
+   "verts": 312,
+   "lo": [
+    6.35,
+    0,
+    -7
+   ],
+   "hi": [
+    14.08,
+    20.85,
+    7
+   ]
+  },
+  {
+   "name": "galle_tower_r8",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "tower",
+   "side": 1,
+   "len": 18,
+   "floors": 12,
+   "tris": 276,
+   "verts": 396,
+   "lo": [
+    7.22,
+    0,
+    -9
+   ],
+   "hi": [
+    23.98,
+    38.3,
+    9
+   ]
+  },
+  {
+   "name": "galle_tower_r9",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "tower",
+   "side": 1,
+   "len": 24,
+   "floors": 16,
+   "tris": 276,
+   "verts": 396,
+   "lo": [
+    7.22,
+    0,
+    -12
+   ],
+   "hi": [
+    23.7,
+    50.3,
+    12
+   ]
+  },
+  {
+   "name": "galle_modern_r10",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "modern",
+   "side": 1,
+   "len": 14,
+   "floors": 6,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    7.3,
+    0,
+    -7
+   ],
+   "hi": [
+    15.31,
+    22.4,
+    7
+   ]
+  },
+  {
+   "name": "galle_modern_r11",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "modern",
+   "side": 1,
+   "len": 18,
+   "floors": 10,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    7.3,
+    0,
+    -9
+   ],
+   "hi": [
+    15.99,
+    35.2,
+    9
+   ]
+  },
+  {
+   "name": "galle_house_r12",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "house",
+   "side": 1,
+   "len": 11,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    7.22,
+    0,
+    -6
+   ],
+   "hi": [
+    20.07,
+    8.2,
+    6
+   ]
+  },
+  {
+   "name": "galle_house_r13",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "house",
+   "side": 1,
+   "len": 13,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    7.22,
+    0,
+    -7
+   ],
+   "hi": [
+    20.87,
+    8.2,
+    7
+   ]
+  },
+  {
+   "name": "galle_construction_r14",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "construction",
+   "side": 1,
+   "len": 18,
+   "floors": 6,
+   "tris": 316,
+   "verts": 632,
+   "lo": [
+    7.32,
+    0,
+    -9
+   ],
+   "hi": [
+    19.3,
+    18.25,
+    9
+   ]
+  },
+  {
+   "name": "galle_colonial_r15",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "colonial",
+   "side": 1,
+   "len": 12,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    6.7,
+    0,
+    -6.3
+   ],
+   "hi": [
+    14.17,
+    9.6,
+    6.3
+   ]
+  },
+  {
+   "name": "galle_colonial_r16",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "colonial",
+   "side": 1,
+   "len": 16,
+   "floors": 2,
+   "tris": 156,
+   "verts": 308,
+   "lo": [
+    6.7,
+    0,
+    -8.3
+   ],
+   "hi": [
+    15.2,
+    9.6,
+    8.3
+   ]
+  },
+  {
+   "name": "galle_kade_r17",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "kade",
+   "side": 1,
+   "len": 6,
+   "floors": 1,
+   "tris": 120,
+   "verts": 236,
+   "lo": [
+    5.7,
+    0,
+    -3.2
+   ],
+   "hi": [
+    12.08,
+    4.4,
+    3.2
+   ]
+  },
+  {
+   "name": "galle_kovil_r18",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "building",
+   "route": "galle",
+   "kind": "kovil",
+   "side": 1,
+   "len": 14,
+   "floors": 1,
+   "tris": 404,
+   "verts": 600,
+   "lo": [
+    7.3,
+    0,
+    -7
+   ],
+   "hi": [
+    16.3,
+    16.62,
+    7
+   ]
+  },
+  {
+   "name": "gantry_start_galle",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "decor",
+   "route": "galle",
+   "kind": "start",
+   "tris": 38,
+   "verts": 76,
+   "lo": [
+    -5.8,
+    0,
+    -0.2
+   ],
+   "hi": [
+    5.8,
+    6.4,
+    0.2
+   ]
+  },
+  {
+   "name": "gantry_finish_galle",
+   "atlas": "galle",
+   "cutout": false,
+   "type": "decor",
+   "route": "galle",
+   "kind": "finish",
+   "tris": 38,
+   "verts": 76,
+   "lo": [
+    -5.8,
+    0,
+    -1.5
+   ],
+   "hi": [
+    5.8,
+    6.4,
+    0.17
+   ]
+  },
+  {
+   "name": "marine_shop_l0",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 4.5,
+   "floors": 2,
+   "tris": 166,
+   "verts": 280,
+   "lo": [
+    -12.98,
+    0,
+    -2.25
+   ],
+   "hi": [
+    -6.35,
+    8.1,
+    2.54
+   ]
+  },
+  {
+   "name": "marine_shop_l1",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 5.5,
+   "floors": 3,
+   "tris": 418,
+   "verts": 784,
+   "lo": [
+    -12.95,
+    0,
+    -2.75
+   ],
+   "hi": [
+    -6.35,
+    14.8,
+    2.77
+   ]
+  },
+  {
+   "name": "marine_shop_l2",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 6,
+   "floors": 4,
+   "tris": 740,
+   "verts": 1428,
+   "lo": [
+    -14.25,
+    0,
+    -3
+   ],
+   "hi": [
+    -6.35,
+    14.6,
+    3
+   ]
+  },
+  {
+   "name": "marine_shop_l3",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 6.5,
+   "floors": 2,
+   "tris": 72,
+   "verts": 144,
+   "lo": [
+    -13.72,
+    0,
+    -3.25
+   ],
+   "hi": [
+    -6.35,
+    6.6,
+    3.25
+   ]
+  },
+  {
+   "name": "marine_shop_l4",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 7,
+   "floors": 3,
+   "tris": 188,
+   "verts": 324,
+   "lo": [
+    -13.69,
+    0,
+    -3.5
+   ],
+   "hi": [
+    -5.55,
+    11.1,
+    3.5
+   ]
+  },
+  {
+   "name": "marine_shop_l5",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 7.5,
+   "floors": 4,
+   "tris": 248,
+   "verts": 444,
+   "lo": [
+    -12.57,
+    0,
+    -3.75
+   ],
+   "hi": [
+    -5.55,
+    14.8,
+    3.75
+   ]
+  },
+  {
+   "name": "marine_shop_l6",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 8,
+   "floors": 2,
+   "tris": 368,
+   "verts": 684,
+   "lo": [
+    -13.23,
+    0,
+    -4
+   ],
+   "hi": [
+    -6.28,
+    8.6,
+    4
+   ]
+  },
+  {
+   "name": "marine_shop_l7",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 9,
+   "floors": 3,
+   "tris": 312,
+   "verts": 624,
+   "lo": [
+    -14.17,
+    0,
+    -4.5
+   ],
+   "hi": [
+    -5.55,
+    11.6,
+    4.5
+   ]
+  },
+  {
+   "name": "marine_shop_l8",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 10,
+   "floors": 4,
+   "tris": 1412,
+   "verts": 2772,
+   "lo": [
+    -13.3,
+    0,
+    -5
+   ],
+   "hi": [
+    -5.55,
+    14.6,
+    5
+   ]
+  },
+  {
+   "name": "marine_shop_l9",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "shop",
+   "side": -1,
+   "len": 12,
+   "floors": 3,
+   "tris": 164,
+   "verts": 276,
+   "lo": [
+    -12.34,
+    0,
+    -6
+   ],
+   "hi": [
+    -6.35,
+    11.1,
+    6
+   ]
+  },
+  {
+   "name": "marine_tower_l10",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "tower",
+   "side": -1,
+   "len": 20,
+   "floors": 11,
+   "tris": 276,
+   "verts": 396,
+   "lo": [
+    -26.4,
+    0,
+    -10
+   ],
+   "hi": [
+    -7.22,
+    35.3,
+    10
+   ]
+  },
+  {
+   "name": "marine_modern_l11",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "modern",
+   "side": -1,
+   "len": 14,
+   "floors": 7,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    -16.68,
+    0,
+    -7
+   ],
+   "hi": [
+    -7.3,
+    25.6,
+    7
+   ]
+  },
+  {
+   "name": "marine_modern_l12",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "modern",
+   "side": -1,
+   "len": 17,
+   "floors": 5,
+   "tris": 24,
+   "verts": 48,
+   "lo": [
+    -17.21,
+    0,
+    -8.5
+   ],
+   "hi": [
+    -7.3,
+    19.2,
+    8.5
+   ]
+  },
+  {
+   "name": "marine_house_l13",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "house",
+   "side": -1,
+   "len": 12,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -19.17,
+    0,
+    -6.5
+   ],
+   "hi": [
+    -7.22,
+    8.2,
+    6.5
+   ]
+  },
+  {
+   "name": "marine_colonial_l14",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "colonial",
+   "side": -1,
+   "len": 12,
+   "floors": 2,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -14.99,
+    0,
+    -6.3
+   ],
+   "hi": [
+    -6.7,
+    9.6,
+    6.3
+   ]
+  },
+  {
+   "name": "marine_kade_l15",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "kade",
+   "side": -1,
+   "len": 5,
+   "floors": 1,
+   "tris": 96,
+   "verts": 188,
+   "lo": [
+    -12.11,
+    0,
+    -2.7
+   ],
+   "hi": [
+    -5.7,
+    4.4,
+    2.7
+   ]
+  },
+  {
+   "name": "marine_kade_l16",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "kade",
+   "side": -1,
+   "len": 7,
+   "floors": 1,
+   "tris": 132,
+   "verts": 260,
+   "lo": [
+    -11.72,
+    0,
+    -3.7
+   ],
+   "hi": [
+    -5.7,
+    4.4,
+    3.7
+   ]
+  },
+  {
+   "name": "marine_mosque_l17",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "building",
+   "route": "marine",
+   "kind": "mosque",
+   "side": -1,
+   "len": 16,
+   "floors": 2,
+   "tris": 868,
+   "verts": 756,
+   "lo": [
+    -16.3,
+    0,
+    -8.05
+   ],
+   "hi": [
+    -7.25,
+    16.3,
+    8.05
+   ]
+  },
+  {
+   "name": "gantry_start_marine",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "decor",
+   "route": "marine",
+   "kind": "start",
+   "tris": 38,
+   "verts": 76,
+   "lo": [
+    -5.8,
+    0,
+    -0.2
+   ],
+   "hi": [
+    5.8,
+    6.4,
+    0.2
+   ]
+  },
+  {
+   "name": "gantry_finish_marine",
+   "atlas": "marine",
+   "cutout": false,
+   "type": "decor",
+   "route": "marine",
+   "kind": "finish",
+   "tris": 38,
+   "verts": 76,
+   "lo": [
+    -5.8,
+    0,
+    -1.5
+   ],
+   "hi": [
+    5.8,
+    6.4,
+    0.17
+   ]
+  },
+  {
+   "name": "raintree_l0",
+   "atlas": "props",
+   "cutout": false,
+   "type": "prop",
+   "kind": "raintree",
+   "side": -1,
+   "x": 6.3,
+   "tris": 1100,
+   "verts": 2342,
+   "lo": [
+    -3.6,
+    -0.02,
+    -4.6
+   ],
+   "hi": [
+    5.6,
+    7.87,
+    4.4
+   ]
+  },
+  {
+   "name": "raintree_l1",
+   "atlas": "props",
+   "cutout": false,
+   "type": "prop",
+   "kind": "raintree",
+   "side": -1,
+   "x": 6.3,
+   "tris": 1100,
+   "verts": 2342,
+   "lo": [
+    -3.6,
+    -0.02,
+    -4.6
+   ],
+   "hi": [
+    5.6,
+    8.06,
+    4.4
+   ]
+  },
+  {
+   "name": "raintree_r0",
+   "atlas": "props",
+   "cutout": false,
+   "type": "prop",
+   "kind": "raintree",
+   "side": 1,
+   "x": 6.3,
+   "tris": 1100,
+   "verts": 2342,
+   "lo": [
+    -5.2,
+    -0.02,
+    -4.6
+   ],
+   "hi": [
+    4,
+    7.91,
+    4.4
+   ]
+  },
+  {
+   "name": "raintree_r1",
+   "atlas": "props",
+   "cutout": false,
+   "type": "prop",
+   "kind": "raintree",
+   "side": 1,
+   "x": 6.3,
+   "tris": 1100,
+   "verts": 2342,
+   "lo": [
+    -5.2,
+    -0.02,
+    -4.6
+   ],
+   "hi": [
+    4,
+    8.07,
+    4.4
+   ]
   }
  ],
  "atlases": [
   {
    "name": "pettah",
    "size": 2048,
-   "cells": 239,
-   "scale": 0.75
+   "cells": 240,
+   "scale": 0.7
   },
   {
    "name": "props",
    "size": 1024,
-   "cells": 57,
+   "cells": 81,
    "scale": 1
-  },
-  {
-   "name": "vehicles",
-   "size": 1024,
-   "cells": 44,
-   "scale": 0.56
   },
   {
    "name": "tuk",
    "size": 1024,
    "cells": 3,
    "scale": 0.93
+  },
+  {
+   "name": "galle",
+   "size": 2048,
+   "cells": 196,
+   "scale": 0.8
+  },
+  {
+   "name": "marine",
+   "size": 2048,
+   "cells": 122,
+   "scale": 1
   }
  ]
 }

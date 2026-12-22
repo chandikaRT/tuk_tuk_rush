@@ -25,11 +25,12 @@ return {
 	},
 	TRAFFIC_MIX = { "car", "car", "car", "van", "van", "tuk", "tuk", "bus", "batta", "lorry", "bike", "bike", "bike" },
 	HAZARDS = { pothole = { w = 1.8, d = 1.4 }, dog = { w = 1.2, d = 0.8 }, barrier = { w = 1.9, d = 0.4 }, bump = { w = 10, d = 0.8 },
-		cone = { w = 0.36, d = 0.36 } },
+		cone = { w = 0.36, d = 0.36 }, parked = { w = 1.8, d = 4 } },   -- parked: half up on the pavement
 	-- Things on the pavement: distance from the road's middle, half size across and along.
 	-- soft ones smash: you keep that share of your speed and take `hurt` damage. The rest stop you dead.
 	PROPS = {
 		palm = { x = 6.5, hw = 0.2, hd = 0.2 }, lamp = { x = 6.4, hw = 0.12, hd = 0.12 }, pole = { x = 6.4, hw = 0.15, hd = 0.15 },
+		raintree = { x = 6.4, hw = 0.35, hd = 0.35 },
 		halt = { x = 6.5, hw = 0.75, hd = 1.8 }, shrine = { x = 6.5, hw = 0.7, hd = 0.7 },
 		cart = { x = 6.1, hw = 0.55, hd = 0.9, soft = 0.7, hurt = 4 }, stall = { x = 6.3, hw = 0.8, hd = 1.1, soft = 0.7, hurt = 4 }, postbox = { x = 6.1, hw = 0.25, hd = 0.25, soft = 0.7, hurt = 4 },
 		chai = { x = 6.4, hw = 0.5, hd = 0.9, soft = 0.7, hurt = 4, room = 2.4 },   -- room: space it needs along the kerb, stools included

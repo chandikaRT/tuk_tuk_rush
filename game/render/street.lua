@@ -23,11 +23,23 @@ local STRIPS = {
 	{ 5, 0, 5, 0.15, 238, 226 }, { 5, 0.15, 5.3, 0.15, 222, 194 }, { 5.3, 0.15, 7.3, 0.15, 191, 64 },
 	{ 7.3, -0.02, 50, -0.02, 56, 8 },
 }
+-- Marine Drive's right side instead (coast.png): grass, the coast railway, boulders down to the sea
+local LAND = { unpack(STRIPS, 1, 7) }
+local COAST = { { 5.3, 0.15, 7.3, 0.15, 2, 254 }, { 7.3, 0.15, 7.3, 0.02, 244, 254 }, { 7.3, 0.02, 12.6, 0.02, 258, 766 }, { 12.6, 0.02, 13.4, 0.35, 770, 830 }, { 13.4, 0.35, 17, -0.9, 830, 1022 } }
+
+-- What fills the gaps between mapped buildings: { kind, share so far }. sea: no buildings on the right.
+local ROUTES = {
+	pettah = { fill = { { "shop", 0.68 }, { "colonial", 0.9 }, { "kade", 1 } } },
+	galle = { fill = { { "shop", 0.42 }, { "modern", 0.57 }, { "tower", 0.69 }, { "house", 0.8 }, { "construction", 0.86 }, { "colonial", 0.94 }, { "kade", 1 } } },
+	marine = { sea = true, fill = { { "shop", 0.55 }, { "kade", 0.7 }, { "house", 0.8 }, { "modern", 0.88 }, { "tower", 0.93 }, { "colonial", 1 } } },
+}
+local CARS = {}
+for _, c in ipairs(catalog.vehicle) do if c.kind == "car" then CARS[#CARS + 1] = c.name end end
 
 local made = 0                            -- counts on through every race: old names are only free a frame later
-local function build_chunk(track, index)
+local function build_chunk(track, index, strips)
 	local rows = CHUNK / ROW
-	local n = #STRIPS * rows * 6
+	local n = #strips * rows * 6
 	local buf = buffer.create(n, {
 		{ name = POS, type = buffer.VALUE_TYPE_FLOAT32, count = 3 },
 		{ name = NOR, type = buffer.VALUE_TYPE_FLOAT32, count = 3 },
@@ -44,7 +56,7 @@ local function build_chunk(track, index)
 		lo[1], lo[3], hi[1], hi[3] = min(lo[1], wx), min(lo[3], wz), max(hi[1], wx), max(hi[3], wz)
 		i = i + 1
 	end
-	for _, c in ipairs(STRIPS) do
+	for _, c in ipairs(strips) do
 		local x1, y1, x2, y2, u1, u2 = unpack(c)
 		local len = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
 		local nx, ny = -(y2 - y1) / len, (x2 - x1) / len
@@ -69,16 +81,32 @@ local function spawn(name, pos, rot, scale)
 end
 M.spawn = spawn
 
+-- Keeps this route's own models in memory and lets the others go
+local loaded
+local function load_route(route)
+	if loaded == route then return end
+	for _, l in pairs({ catalog.building, catalog.decor }) do for _, b in ipairs(l) do
+		local url = "/factories#" .. b.name
+		if b.route == route then factory.load(url, function() end) elseif b.route and b.route == loaded then factory.unload(url) end
+	end end
+	loaded = route
+end
+
 function M.new(track, profile, layout, from)
-	local w = { track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
+	local route = track.scenery
+	load_route(route)
+	local w = { route = route, look = ROUTES[route], buildings = {}, track = track, profile = profile, layout = layout, chunks = {}, things = {}, flying = {}, hazard = {}, prop = {},
 		building = { [-1] = from - 40, [1] = from - 40 }, next_hazard = 1, next_prop = 1, decor = 150, seed = 4711, last = { [-1] = "", [1] = "" } }
 	w.thing = function(name, s, x, y, len)
 		local t = { id = spawn(name, M.place(track, s, x, y)), s = s + (len or 0) / 2 }
 		w.things[#w.things + 1] = t
 		return t
 	end
-	w.thing("gantry_start", 0, 0)
-	w.thing("gantry_finish", track.length, 0).keep = true
+	for _, b in ipairs(catalog.building) do if b.route == route then w.buildings[#w.buildings + 1] = b end end
+	if w.look.sea then w.building[1] = math.huge; w.sea = spawn("sea", nil, nil, 600) end
+	local own = route == "pettah" and "" or "_" .. route
+	w.thing("gantry_start" .. own, 0, 0)
+	w.thing("gantry_finish" .. own, track.length, 0).keep = true
 	return w
 end
 
@@ -86,7 +114,8 @@ end
 function M.delete(w)
 	for _, t in ipairs(w.things) do go.delete(t.id) end
 	for _, f in ipairs(w.flying) do go.delete(f.id) end
-	for _, c in pairs(w.chunks) do go.delete(c.id); resource.release(c.res) end
+	for _, c in pairs(w.chunks) do for _, p in ipairs(c) do go.delete(p.id); resource.release(p.res) end end
+	if w.sea then go.delete(w.sea) end
 end
 
 local function let_go(w, t) for i, o in ipairs(w.things) do if o == t then table.remove(w.things, i); return end end end
@@ -136,6 +165,7 @@ local function animate(w, dt)
 	end
 end
 
+local NAMED = { buddhist = "temple", church = "colonial" }      -- how the map calls them
 local function rnd(w) w.seed = w.seed * 16807 % 2147483647; return w.seed / 2147483647 end
 
 -- What stands at s metres on this side of the real street (OpenStreetMap). Short streets loop, swapping sides.
@@ -145,10 +175,10 @@ local function real_at(w, side, s)
 	local at = s - lap * p.length
 	local key = (side < 0) ~= (lap % 2 == 1)
 	for _, l in ipairs(p.landmarks) do
-		if (l.side < 0) == key and at <= l.s and l.s < at + 14 then return l.kind == "buddhist" and "temple" or l.kind, 0, 99 end
+		if (l.side < 0) == key and at <= l.s and l.s < at + 14 then return NAMED[l.kind] or l.kind, 0, 99 end
 	end
 	for _, e in ipairs(key and p.left or p.right) do
-		if at >= e[1] and at < e[1] + e[2] then return e[4], e[3], e[1] + e[2] - at end
+		if at >= e[1] and at < e[1] + e[2] then return NAMED[e[4]] or e[4], e[3], e[1] + e[2] - at end
 		if e[1] > at then return nil, 0, e[1] - at end
 	end
 	return nil, 0, p.length - at
@@ -157,10 +187,13 @@ end
 local function choose(w, side, s)
 	local kind, floors, room = real_at(w, side, s)
 	local mapped = kind ~= nil
-	if not mapped then local r = rnd(w); kind = r < 0.68 and "shop" or r < 0.9 and "colonial" or "kade" end
+	if not mapped then
+		local r = rnd(w)
+		for _, f in ipairs(w.look.fill) do if r <= f[2] then kind = f[1]; break end end
+	elseif kind == "shop" and floors >= 7 and w.route ~= "pettah" then kind = rnd(w) < 0.5 and "tower" or "modern" end
 	local best, score
 	for _ = 1, 2 do
-		for _, b in ipairs(catalog.building) do
+		for _, b in ipairs(w.buildings) do
 			if b.side == side and b.kind == kind then
 				-- the best fit for the real frontage and floors, with some chance, and never the same twice running
 				local c = rnd(w) * 5 + (b.name == w.last[side] and 50 or 0)
@@ -182,16 +215,27 @@ function M.update(w, s, dt)
 	-- Road surface
 	local first, last = floor((s - BEHIND) / CHUNK), floor((s + AHEAD) / CHUNK)
 	for i, c in pairs(w.chunks) do
-		if i < first or i > last then go.delete(c.id); resource.release(c.res); w.chunks[i] = nil end
+		if i < first or i > last then for _, p in ipairs(c) do go.delete(p.id); resource.release(p.res) end; w.chunks[i] = nil end
 	end
 	for i = first, last do
 		if not w.chunks[i] then
 			-- A new piece each time: a reused one would keep its old bounding box and vanish
-			made = made + 1
-			local c = { res = resource.create_buffer("/street_chunk_" .. made .. ".bufferc", { buffer = build_chunk(track, i) }), id = factory.create("/game#chunk") }
-			go.set(msg.url(nil, c.id, "mesh"), "vertices", c.res)
+			local c = {}
+			for k, strips in ipairs(w.look.sea and { LAND, COAST } or { STRIPS }) do
+				made = made + 1
+				local p = { res = resource.create_buffer("/street_chunk_" .. made .. ".bufferc", { buffer = build_chunk(track, i, strips) }), id = factory.create(k == 2 and "/game#coast" or "/game#chunk") }
+				go.set(msg.url(nil, p.id, "mesh"), "vertices", p.res)
+				c[k] = p
+			end
 			w.chunks[i] = c
 		end
+	end
+	if w.sea then
+		-- One big sheet of water that comes along; its waves stay put in the world and drift slowly in
+		local x, z = road.to_world(track, s, 0)
+		w.clock = (w.clock or 0) + dt
+		go.set_position(vmath.vector3(x, -0.6, z), w.sea)
+		go.set(msg.url(nil, w.sea, "model"), "drift", vmath.vector4(w.clock * 0.012 % 1, w.clock * 0.007 % 1, 0, 0))
 	end
 	-- Buildings, a few per frame so nothing stalls
 	local budget = w.warm and 3 or 1000
@@ -212,7 +256,7 @@ function M.update(w, s, dt)
 		local i = w.next_hazard
 		local h = hz[i]
 		if h.s > s - BEHIND and not h.gone then
-			w.hazard[i] = w.thing(h.kind == "dog" and "dog_" .. floor(h.look * 4) .. "_sleep" or h.kind, h.s, h.x)
+			w.hazard[i] = w.thing(h.kind == "dog" and "dog_" .. floor(h.look * 4) .. "_sleep" or h.kind == "parked" and CARS[floor(h.look * #CARS) + 1] or h.kind, h.s, h.x, h.kind == "parked" and 0.06 or 0)
 		end
 		w.next_hazard = i + 1
 	end

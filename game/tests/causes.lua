@@ -1,11 +1,12 @@
 -- Where damage comes from, averaged per tuk per race: luajit tests/causes.lua 1 8
 package.path = "./?.lua;" .. package.path
 local road, sim, tracks = require "sim.road", require "sim.sim", require "data.tracks"
-local tr = road.new(tracks.pettah)
+local route = tracks[arg[3] or "pettah"]
+local tr = road.new(route)
 local sum, n = { me = {}, rival = {} }, tonumber(arg[2]) - tonumber(arg[1]) + 1
 local bends = { me = 0, rival = 0, crashes = 0 }
 for seed = arg[1], arg[2] do
-	local st = sim.new(tr, { seed = seed, countdown = 0, skill = tracks.pettah.skill, traffic = tracks.pettah.traffic, oncoming = tracks.pettah.oncoming })
+	local st = sim.new(tr, { seed = seed, countdown = 0, skill = route.skill, traffic = route.traffic, oncoming = route.oncoming })
 	local was = {}
 	while st.phase ~= "results" and st.t < 400 do
 		for i, r in ipairs(st.tuks) do was[i] = r.damage end

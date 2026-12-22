@@ -203,6 +203,13 @@ local function collide(st, r)
 					end
 				elseif h.kind == "bump" then
 					if r.bump_t <= 0 and r.v > 15 then r.v, r.bump_t, r.hop_v = r.v * (1 - 0.07 * su), 0.6, 6 * (0.4 + 0.6 * su); event(st, "thud", r) end
+				elseif h.kind == "parked" then
+					local overlap, away = hw + ht.w / 2 - abs(r.x - h.x), sign(r.x - h.x) ~= 0 and sign(r.x - h.x) or 1
+					if overlap < 0.55 or r.v < 7 then                                 -- brushed past it
+						r.x, r.shove = r.x + away * overlap * 0.6, away * 2.5
+						if sign(r.psi) == -away then r.psi = r.psi * 0.3 end
+						if r.scrape_t <= 0 then hurt(st, r, 1.5); r.v = r.v * 0.94; r.scrape_t = 0.4; event(st, "scrape", r, { side = -away }) end
+					else crash(st, r, 9); r.x = r.x + away * 0.8; return end
 				elseif h.kind == "cone" then
 					h.gone, h.away = st.t, sign(h.x - r.x) ~= 0 and sign(h.x - r.x) or 1
 					event(st, "cone", r, { hazard = i, v = r.v })
@@ -301,6 +308,10 @@ local function traffic(st, dt, from, to)
 			if h.kind == "cone" and not h.gone and abs(h.x - v.x) < (HAZARDS.cone.w + vt.w) / 2 and abs(h.s - v.s) < (HAZARDS.cone.d + vt.d) / 2 then
 				h.gone, h.away = st.t, h.x < v.x and -1 or 1                       -- traffic knocks cones over too
 				event(st, "cone", nil, { hazard = n, v = abs(v.v) })
+			end
+			if h.kind == "parked" and v.dir > 0 and abs(h.s - v.s) < vt.d / 2 + 14 then     -- steer out a little to pass parked cars
+				local need = HAZARDS.parked.w / 2 + vt.w / 2 + 0.15 - abs(h.x - v.lane)
+				if need > 0 then dodge = max(dodge, need) end
 			end
 			if (h.kind == "dog" or h.kind == "barrier") and not h.gone then
 				local need = HAZARDS[h.kind].w / 2 + vt.w / 2

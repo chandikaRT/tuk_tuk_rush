@@ -1,5 +1,5 @@
 -- The race display: everything on screen that isn't the 3D world. Reads main/shared.lua every frame.
-local credits = require "data.credits"
+local credits, tracks = require "data.credits", require "data.tracks"
 local hud = require "main.shared"
 local V3, V4 = vmath.vector3, vmath.vector4
 local DARK, PANEL = V4(0.12, 0.06, 0.10, 0.62), V4(1, 0.97, 0.92, 0.96)
@@ -73,10 +73,12 @@ function init(self)
 	self.sub = text(640, 350, "", 0.75, WHITE)
 	-- Menu and pause
 	self.menu = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.5))
-	self.m1 = text(0, 175, "", 2.4, YELLOW, C, nil, nil, self.menu)
-	self.m2 = text(0, 95, "", 0.7, WHITE, C, nil, nil, self.menu)
-	self.m3 = text(0, -60, "", 0.62, WHITE, C, nil, nil, self.menu)
-	self.m4 = text(0, -215, "", 0.95, YELLOW, C, nil, nil, self.menu)
+	self.m1 = text(0, 205, "", 2.4, YELLOW, C, nil, nil, self.menu)
+	self.pick = text(0, 60, "", 1.05, YELLOW, C, nil, nil, self.menu)
+	self.pick2 = text(0, 18, "", 0.5, WHITE, C, nil, nil, self.menu)
+	self.m2 = text(0, 112, "", 0.6, WHITE, C, nil, nil, self.menu)
+	self.m3 = text(0, -102, "", 0.54, WHITE, C, nil, nil, self.menu)
+	self.m4 = text(0, -225, "", 0.95, YELLOW, C, nil, nil, self.menu)
 	-- Racing with friends
 	self.online = box(640, 360, 2600, 1500, V4(0.12, 0.06, 0.10, 0.72))
 	text(0, 265, "RACE WITH FRIENDS", 1.3, YELLOW, C, nil, nil, self.online)
@@ -92,8 +94,9 @@ function init(self)
 	self.room = box(0, 0, 1, 1, V4(0), nil, nil, self.online)
 	self.room_code = text(0, 165, "", 1.9, WHITE, C, nil, nil, self.room)
 	self.invite = text(0, 105, "", 0.45, WHITE, C, nil, nil, self.room)
+	self.room_route = text(0, 62, "", 0.75, YELLOW, C, nil, nil, self.room)
 	self.people = {}
-	for i = 1, 8 do self.people[i] = text(i % 2 == 1 and -250 or 40, 45 - math.floor((i - 1) / 2) * 44, "", 0.6, WHITE, W, nil, nil, self.room) end
+	for i = 1, 8 do self.people[i] = text(i % 2 == 1 and -250 or 40, 12 - math.floor((i - 1) / 2) * 44, "", 0.6, WHITE, W, nil, nil, self.room) end
 	self.room_hint = text(0, -165, "", 0.75, YELLOW, C, nil, nil, self.room)
 	text(0, -225, "Empty places are filled by computer rivals      ESC  leave", 0.45, WHITE, C, nil, nil, self.room)
 	self.net_text = text(0, -285, "", 0.55, YELLOW, C, nil, nil, self.online)
@@ -168,6 +171,8 @@ function update(self, dt)
 		gui.set_text(self.go_hint, #o.code > 0 and "ENTER  join this race" or "ENTER  start a new race, or type a friend's code")
 		if o.step == "room" then
 			gui.set_text(self.room_code, o.room); gui.set_text(self.invite, (o.invite or "") ~= "" and "Friends type this code, or open  " .. o.invite or "Friends press F and type this code")
+			local rt = tracks[o.route] and tracks[o.route].name:upper() or ""
+			gui.set_text(self.room_route, o.host and not o.racing and "<   " .. rt .. "   >" or rt)
 			for i, n in ipairs(self.people) do
 				local p = o.players[i]
 				gui.set_text(n, p and p.name .. (p.you and "  (you)" or "") .. (p.host and "  host" or "") or ""); gui.set_color(n, p and p.you and YELLOW or WHITE)
@@ -180,9 +185,11 @@ function update(self, dt)
 	if hud.screen == "menu" or hud.screen == "pause" then
 		local m = hud.screen == "menu"
 		gui.set_text(self.m1, m and "TUK TUK RUSH" or hud.net and "STILL RACING!" or "PAUSED")
+		gui.set_text(self.pick, m and "<   " .. hud.route:upper() .. "   >" or "")
+		gui.set_text(self.pick2, m and string.format("%s   -   %.1f km   -   Left / Right to change", hud.about, hud.length / 1000) or "")
 		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
 		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot      M  sound " .. (hud.muted and "off" or "on") .. (m and "      C  credits\n\nWallet  Rs " .. (hud.wallet or 0) or hud.net and "\n\nThe others don't stop.  R  leaves the race" or ""))
-		gui.set_text(self.m4, math.floor(self.t * 2) % 2 == 0 and (m and "SPACE  to race      F  race with friends" or "SPACE  to carry on") or "")
+		gui.set_text(self.m4, m and "SPACE  race      F  race with friends" or "SPACE  carry on")
 	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
 		self.shown = hud.result
 		show_results(self, hud.result)

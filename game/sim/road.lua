@@ -13,7 +13,7 @@ local sin, cos, pi, floor = math.sin, math.cos, math.pi, math.floor
 -- sections: list of { length in m, turn in degrees (right is positive, 0 = straight) }
 -- Bends ease in and out, so the tightest point is halfway through.
 function M.new(sections)
-	local r = { px = {}, pz = {}, h = {}, k = {}, length = 0 }
+	local r = { scenery = sections.scenery or "pettah", px = {}, pz = {}, h = {}, k = {}, length = 0 }
 	local h, x, z, n = 0, 0, 0, 0
 	r.px[0], r.pz[0], r.h[0], r.k[0] = 0, 0, 0, 0
 	for _, sec in ipairs(sections) do

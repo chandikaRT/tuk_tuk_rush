@@ -26,6 +26,7 @@ await L.doString(`package.path = "./?.lua;/?.lua;" .. package.path
 local r = require "race"; race_start, race_input, race_leave, race_advance, race_snapshot, race_whole, race_stop = r.start, r.input, r.leave, r.advance, r.snapshot, r.whole, r.stop`);
 const [start, input, leave, advance, snapshot, whole, stop] = ['start', 'input', 'leave', 'advance', 'snapshot', 'whole', 'stop'].map(n => L.global.get('race_' + n));
 
+const ROUTES = ['galle', 'marine', 'pettah'], goodRoute = r => ROUTES.includes(r) ? r : ROUTES[0];
 const rooms = new Map();
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';           // no I or O: too like 1 and 0
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(c)); return c; };
@@ -36,7 +37,7 @@ const refuse = (ws, text) => ws.send(JSON.stringify({ t: 'error', text }));
 function tell(room) {
   const here = room.players.filter(p => p.ws);
   const host = here[0];
-  room.players.forEach(p => send(p, { t: 'room', code: room.code, token: p.token, racing: !!room.race, host: p === host, players: here.map(q => ({ name: q.name, host: q === host, you: q === p })) }));
+  room.players.forEach(p => send(p, { t: 'room', code: room.code, token: p.token, racing: !!room.race, route: room.route, host: p === host, players: here.map(q => ({ name: q.name, host: q === host, you: q === p })) }));
 }
 function enter(ws, room, name, token) {
   let p = token && room.players.find(q => q.token === token);
@@ -56,8 +57,8 @@ function begin(room) {
   room.players = room.players.filter(p => p.ws);
   room.players.forEach((p, i) => { p.slot = i + 1; p.slack = null; });
   const seed = crypto.randomInt(1, 2 ** 31 - 2), names = room.players.map(p => p.name);
-  start(room.code, seed, names.join('\n'), 'pettah');
-  room.race = { hello: { t: 'start', route: 'pettah', seed, names }, from: performance.now(), done: 0, over: 0 };
+  start(room.code, seed, names.join('\n'), room.route);
+  room.race = { hello: { t: 'start', route: room.route, seed, names }, from: performance.now(), done: 0, over: 0 };
   room.players.forEach(p => send(p, { ...room.race.hello, you: p.slot }));
 }
 const tellAll = (room, m) => room.players.forEach(p => send(p, m));
@@ -100,11 +101,12 @@ function heard(ws, text) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'create' && !room) {
     if (rooms.size >= MAX_ROOMS) return refuse(ws, 'The server is full right now. Try again in a minute');
-    const r = { code: newCode(), players: [], race: null, used: Date.now() }; rooms.set(r.code, r); enter(ws, r, m.name);
+    const r = { code: newCode(), route: goodRoute(m.route), players: [], race: null, used: Date.now() }; rooms.set(r.code, r); enter(ws, r, m.name);
   } else if (m.t === 'join' && !room) {
     const r = rooms.get(String(m.code ?? '').toUpperCase());
     if (!r) return refuse(ws, 'No race with that code');
     enter(ws, r, m.name, typeof m.token === 'string' ? m.token : null);
+  } else if (m.t === 'route' && room && !room.race && player === room.players.find(p => p.ws)) { room.route = goodRoute(m.route); room.used = Date.now(); tell(room);
   } else if (m.t === 'start' && room && !room.race && player === room.players.find(p => p.ws)) begin(room);
 }
 

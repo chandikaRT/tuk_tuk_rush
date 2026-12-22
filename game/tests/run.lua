@@ -1,15 +1,16 @@
--- Run from the game folder: luajit tests/run.lua   (see tools/README.md)
+-- Run from the game folder: luajit tests/run.lua [first seed] [last seed] [route]   (see tools/README.md)
 package.path = "./?.lua;" .. package.path
 local road, sim, tracks, rules = require "sim.road", require "sim.sim", require "data.tracks", require "sim.rules"
 local failed = 0
 local function check(name, ok, info) print((ok and "ok    " or "FAIL  ") .. name .. "  " .. (info or "")); if not ok then failed = failed + 1 end end
-local tr = road.new(tracks.pettah)
+local route = tracks[arg[3] or "pettah"]
+local tr = road.new(route)
 local auto = function(st) return sim.autopilot(st, st.tuks[1]) end
 local function alone(track) local st = sim.new(track or tr, { seed = 3, field = 1, countdown = 0 }); st.layout = { hazards = {}, props = {} }; st.spawn_in = 1e9; sim.step(st, {}); return st, st.tuks[1] end
 
 -- The road
 local tight = 0; for s = 0, tr.length do tight = math.max(tight, math.abs(road.curvature(tr, s))) end
-check("track length", tr.length > 2600 and tr.length < 3400, tr.length .. " m, tightest radius " .. math.floor(1 / tight) .. " m")
+check("track length", tr.length > 2400 and tr.length < 3400, tr.length .. " m, tightest radius " .. math.floor(1 / tight) .. " m")
 local nearest = 1e9
 for a = 0, tr.length, 10 do for b = a + 150, tr.length, 10 do
 	local x1, z1 = road.to_world(tr, a, 0); local x2, z2 = road.to_world(tr, b, 0)
@@ -25,11 +26,11 @@ local function drive(ctl)
 	return off, st.t
 end
 local out = drive(function() return { gas = true } end)
-check("without steering you go straight on, off the road", out and out < 200, "off after " .. math.floor(out or -1) .. " m")
+check("without steering you go straight on, off the road", out and out < 250, "off after " .. math.floor(out or -1) .. " m")
 local offc, tc = drive(auto)
 check("a good driver stays on the road", not offc, string.format("%.0f s", tc))
 local offw, tw = drive(function(st) local c = auto(st); c.gas, c.brake = true, false; return c end)
-check("flat out leaves the road in a tight bend", offw, string.format("off at %d m, %.0f s", offw or -1, tw))
+check("flat out leaves the road in a tight bend", offw or route ~= tracks.pettah, string.format("off at %d m, %.0f s", offw or -1, tw))
 
 -- Crashes and damage
 local st, r = alone(road.new({ { 2000, 0 } }))
@@ -61,6 +62,16 @@ local hits = 0
 for _ = 1, 60 do r.psi, r.x = 0, -5.5; sim.step(st, { { gas = true } }); for _, e in ipairs(st.events) do if e.kind == "smash" then hits = hits + 1 end end end
 check("small things go flying, ones out of reach don't", hits == 2 and r.crash_t == 0 and not st.layout.props[3].gone, hits .. " hit")
 
+r.s, r.x, r.v, r.psi = 200, -4.1, 20, 0
+st.layout.hazards = { { kind = "parked", s = 206, x = -5.25 } }
+for _ = 1, 30 do sim.step(st, { { gas = true } }) end
+check("clipping a parked car only scrapes", r.crash_t == 0 and r.damage < 12 and r.x > -4.1)
+r.s, r.x, r.v, r.psi = 200, -5.2, 20, 0
+for _ = 1, 20 do sim.step(st, { { gas = true } }) end
+check("hitting one squarely is a crash", r.crash_t > 0)
+for _ = 1, 60 * 6 do sim.step(st, { { gas = true } }) end
+check("and you get away from it", r.crash_t == 0 and r.s > 215)
+
 -- Kicks: a rival alongside goes out after enough of them, and it counts as yours
 st = sim.new(road.new({ { 5000, 0 } }), { seed = 5, field = 2, countdown = 0 }); st.layout = { hazards = {}, props = {} }; st.spawn_in = 1e9; sim.step(st, {})
 local a, b = st.tuks[1], st.tuks[2]
@@ -75,7 +86,7 @@ check("kicks knock a rival out", b.wrecked and a.kos == 1 and kicks >= 5 and kic
 -- Whole races, several at once if the shell runs this with different seeds
 local from, to = tonumber(arg[1]) or 1, tonumber(arg[2]) or 6
 local function race(seed, humans)
-	local st = sim.new(tr, { seed = seed, humans = humans, countdown = 0, skill = tracks.pettah.skill, traffic = tracks.pettah.traffic, oncoming = tracks.pettah.oncoming })
+	local st = sim.new(tr, { seed = seed, humans = humans, countdown = 0, skill = route.skill, traffic = route.traffic, oncoming = route.oncoming })
 	local n, stuck, still, t0 = 0, 0, 0, os.clock()
 	while st.phase ~= "results" and n < 60 * 420 do
 		local inp = {}

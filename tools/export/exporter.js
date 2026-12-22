@@ -1,7 +1,7 @@
 // Turns the web game's code-built models into GLB files plus shared texture atlases for Defold.
 // Every model becomes one mesh with one material; all its paint (flat colours included) is packed into an atlas.
 import packer from './pack.js';
-const { THREE, models, buildBuilding, buildProp, buildDecor, buildHazard, buildTuk, roadTex, paveTex, kerbTex, paintSky, skyline } = window.tukExport;
+const { THREE, models, buildBuilding, buildProp, buildDecor, buildHazard, buildTuk, roadTex, paveTex, kerbTex, grassTex, doubleTrackTex, boulderTex, seaTex, paintSky, skyline } = window.tukExport;
 
 // The builders use Math.random; seed it so every export gives the same street.
 let seed = 20261222;
@@ -27,7 +27,7 @@ async function run() {
   wanted.push(['kovil', 14, 1], ['mosque', 16, 2], ['buddhist', 18, 1]);
   for (const side of [-1, 1]) wanted.forEach(([kind, len, floors], i) => {
     const b = makeBuilding(side, 0, { kind, floors, len, setback: 0 });
-    add(`${b.kind}_${side < 0 ? 'l' : 'r'}${i}`, pettah, buildBuilding(b), { type: 'building', kind: b.kind, side, len: b.d, floors: b.floors }, [0, 0, b.d / 2]);
+    add(`${b.kind}_${side < 0 ? 'l' : 'r'}${i}`, pettah, buildBuilding(b), { type: 'building', route: 'pettah', kind: b.kind, side, len: b.d, floors: b.floors }, [0, 0, b.d / 2]);
   });
   const props = atlas('props', 1024);
   for (const side of [-1, 1]) for (const type of ['pole', 'stall', 'cart', 'palm', 'lamp', 'postbox', 'halt', 'shrine']) for (let k = 0; k < (['stall', 'cart', 'palm'].includes(type) ? 2 : 1); k++) {
@@ -68,6 +68,25 @@ async function run() {
   withSticker.traverseVisible(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry') { const d = o.clone(); d.matrixAutoUpdate = false; d.matrix.copy(o.matrixWorld); own.add(d); } });
   add('tuk_player', tuk, own, { type: 'tuk' }, [0, 0, 0], true);
 
+  // The other two routes. (A new export also redraws Pettah with slightly different details.)
+  // Marine Drive has the sea on its right, so only its left side is built up.
+  const LIBRARY = [
+    ['galle', 0, [-1, 1], [...[5, 6, 7, 8, 9, 10, 12, 14].map((l, i) => ['shop', l, [2, 3, 4, 5, 3, 4, 2, 6][i]]), ['tower', 18, 12], ['tower', 24, 16], ['modern', 14, 6], ['modern', 18, 10],
+      ['house', 11, 2], ['house', 13, 2], ['construction', 18, 6], ['colonial', 12, 2], ['colonial', 16, 2], ['kade', 6, 1], ['kovil', 14, 1]]],
+    ['marine', 1, [-1], [...[4.5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 12].map((l, i) => ['shop', l, [2, 3, 4, 2, 3, 4, 2, 3, 4, 3][i]]), ['tower', 20, 11], ['modern', 14, 7], ['modern', 17, 5], ['house', 12, 2],
+      ['colonial', 12, 2], ['kade', 5, 1], ['kade', 7, 1], ['mosque', 16, 2]]],
+  ];
+  for (const [name, index, sides, list] of LIBRARY) {
+    seed = 777 + index; route = ROUTES[index];
+    const at = atlas(name, 2048);
+    for (const side of sides) list.forEach(([kind, len, floors], i) => {
+      const b = makeBuilding(side, 0, { kind, floors, len, setback: 0 });
+      add(`${name}_${b.kind}_${side < 0 ? 'l' : 'r'}${i}`, at, buildBuilding(b), { type: 'building', route: name, kind: b.kind, side, len: b.d, floors: b.floors }, [0, 0, b.d / 2]);
+    });
+    for (const type of ['start', 'finish']) add(`gantry_${type}_${name}`, at, buildDecor({ type, z: 0 }), { type: 'decor', route: name, kind: type });
+  }
+  for (const side of [-1, 1]) for (let k = 0; k < 2; k++) add(`raintree_${side < 0 ? 'l' : 'r'}${k}`, props, buildProp({ side, type: 'raintree', v: 0.3 + k * 0.4, next: null, cross: false }), { type: 'prop', kind: 'raintree', side, x: PROP_FOOT.raintree.x });
+
   for (const a of atlases) { await save(`${a.name}.png`, await png(a.pack())); report.atlases.push({ name: a.name, size: a.size, cells: a.cells.size, scale: +a.scale.toFixed(2) }); }
   for (const j of jobs) {
     const g = glb(j.corners, j.a); await save(`${j.name}.glb`, g.bytes);
@@ -82,6 +101,14 @@ async function run() {
   for (let y = 0; y < 4; y++) { g.fillStyle = '#f1ede3'; g.fillRect(192, y * 256, 48, 256); g.fillStyle = '#1f1f22'; g.fillRect(192, y * 256, 48, 128); }
   g.drawImage(roadTex().image, 240, 0, 784, 1024);
   await save('street.png', await png(st));
+  // Marine Drive's sea side, repeating every 16 m: grass 0-256, coast railway 256-768, boulders 768-1024 (columns in pixels)
+  const co = canvas(1024, 1024), k = co.getContext('2d'); k.imageSmoothingQuality = 'high';
+  const grass = grassTex().image, rails = doubleTrackTex().image, rocks = boulderTex().image;
+  for (let y = 0; y < 8; y++) k.drawImage(grass, 0, y * 128, 256, 128);
+  for (let y = 0; y < 12; y++) k.drawImage(rails, 256, y * 1024 / 12, 512, 1024 / 12);
+  for (let y = 0; y < 4; y++) k.drawImage(rocks, 768, y * 256, 256, 256);
+  await save('coast.png', await png(co));
+  await save('sea.png', await png(seaTex().image));
   await save('sky.png', await png(paintSky().image));
   await save('skyline.png', await png(skyline.material.map.image));
   await save('manifest.json', JSON.stringify(report, null, 1));

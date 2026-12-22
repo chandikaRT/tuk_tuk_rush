@@ -33,13 +33,15 @@ function M.type(text)
 end
 function M.rub() if me.step == "form" then me[me.field] = me[me.field]:sub(1, -2) end end
 function M.switch() if me.step == "form" then me.field = me.field == "code" and "name" or "code" end end
-function M.enter()
+-- The host picks the route for everyone
+function M.route(id) if me.step == "room" and me.host and not me.racing then link.send(json.encode({ t = "route", route = id })) end end
+function M.enter(route)
 	if me.step == "room" then if me.host and not me.racing then link.send('{"t":"start"}') end return end
 	if me.step ~= "form" or not link.works or link.address() == "" then return end
 	if me.name == "" then me.field, me.text = "name", "Type your name first" return end
 	if #me.code > 0 and #me.code < 4 then me.text = "The code has four letters" return end
 	me.text = "Connecting...  (a sleeping server can take a minute to wake up)"
-	connect(#me.code == 4 and { t = "join", code = me.code, name = me.name } or { t = "create", name = me.name }, 90)
+	connect(#me.code == 4 and { t = "join", code = me.code, name = me.name } or { t = "create", name = me.name, route = route }, 90)
 end
 
 -- Reads what came in. on_start(message) begins a race; on_line(line) takes the race's own news.
@@ -63,7 +65,7 @@ function M.update(dt, on_start, on_line)
 			local ok, m = pcall(json.decode, line)
 			if ok and m.t == "room" then
 				me.step, me.room, me.host, me.players, me.racing, me.lost, me.text, token = "room", m.code, m.host, m.players, m.racing, false, "", m.token
-				me.invite = link.invite(m.code)
+				me.invite, me.route = link.invite(m.code), m.route or "pettah"
 			elseif ok and m.t == "start" then on_start(m)
 			elseif ok and m.t == "error" then
 				if me.step == "room" and not me.lost then me.text = m.text

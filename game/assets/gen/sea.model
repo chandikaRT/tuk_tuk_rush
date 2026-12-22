@@ -1,0 +1,10 @@
+mesh: "/assets/gen/quad_ground.glb"
+name: "{{NAME}}"
+materials {
+  name: "paint"
+  material: "/render/materials/sea.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/gen/sea.png"
+  }
+}

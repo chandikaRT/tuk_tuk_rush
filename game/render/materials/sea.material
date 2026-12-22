@@ -1,0 +1,26 @@
+name: "sea"
+tags: "model"
+vertex_program: "/render/materials/sea.vp"
+fragment_program: "/render/materials/world.fp"
+vertex_space: VERTEX_SPACE_LOCAL
+vertex_constants {
+  name: "mtx_view"
+  type: CONSTANT_TYPE_VIEW
+}
+vertex_constants {
+  name: "mtx_proj"
+  type: CONSTANT_TYPE_PROJECTION
+}
+vertex_constants {
+  name: "drift"
+  type: CONSTANT_TYPE_USER
+  value { x: 0 y: 0 z: 0 w: 0 }
+}
+samplers {
+  name: "tex0"
+  wrap_u: WRAP_MODE_REPEAT
+  wrap_v: WRAP_MODE_REPEAT
+  filter_min: FILTER_MODE_MIN_LINEAR_MIPMAP_LINEAR
+  filter_mag: FILTER_MODE_MAG_LINEAR
+  max_anisotropy: 2.0
+}
