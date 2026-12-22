@@ -60,7 +60,7 @@ function init(self)
 	self.kick = {}
 	for side = -1, 1, 2 do
 		local b = r(box(640 + side * 250, 150, 130, 60, YELLOW))
-		text(0, 9, side < 0 and "< Z" or "X >", 0.75, INK, C, nil, nil, b, true)
+		text(0, 9, side < 0 and "< N" or "M >", 0.75, INK, C, nil, nil, b, true)
 		text(0, -17, "KICK", 0.34, INK, C, nil, nil, b, true)
 		self.kick[side] = b
 	end
@@ -188,7 +188,7 @@ function update(self, dt)
 		gui.set_text(self.pick, m and "<   " .. hud.route:upper() .. "   >" or "")
 		gui.set_text(self.pick2, m and string.format("%s   -   %.1f km   -   Left / Right to change", hud.about, hud.length / 1000) or "")
 		gui.set_text(self.m2, m and "Race. Kick. Survive Colombo traffic." or "")
-		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nZ  kick left      X  kick right\n\nP  pause      R  restart      T  autopilot      M  sound " .. (hud.muted and "off" or "on") .. (m and "      C  credits\n\nWallet  Rs " .. (hud.wallet or 0) or hud.net and "\n\nThe others don't stop.  R  leaves the race" or ""))
+		gui.set_text(self.m3, "Up / W  gas      Down / S  brake      Left, Right / A, D  steer\n\nN  kick left      M  kick right\n\nP  pause      R  restart      T  autopilot      O  sound " .. (hud.muted and "off" or "on") .. (m and "      C  credits\n\nWallet  Rs " .. (hud.wallet or 0) or hud.net and "\n\nThe others don't stop.  R  leaves the race" or ""))
 		gui.set_text(self.m4, m and "SPACE  race      F  race with friends" or "SPACE  carry on")
 	elseif hud.screen == "results" and hud.result and self.shown ~= hud.result then
 		self.shown = hud.result

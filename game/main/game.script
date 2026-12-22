@@ -84,6 +84,7 @@ local function new_race(self, m)
 		go.set(msg.url(nil, o.id, "model"), "paint", PAINTS[i])
 		self.tuks[i] = o
 	end
+	self.input.kick = nil                                  -- N or M typed in a name isn't a kick
 	self.acc, self.cam_h, self.roll, self.shake, self.paid = 0, nil, 0, 0, nil
 	hud.popups, hud.tags, hud.result = {}, {}, nil
 	if m and not self.tester then self.auto = false end      -- no autopilot against friends
